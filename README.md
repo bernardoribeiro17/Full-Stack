@@ -1,7 +1,5 @@
 # Gerenciador de Tarefas
 
-[![CI](https://github.com/bernardoribeiro17/ProjetoFinal/actions/workflows/ci.yml/badge.svg)](https://github.com/bernardoribeiro17/ProjetoFinal/actions/workflows/ci.yml)
-
 Sistema de tarefas com login, quadro Kanban, lista, calendário, linha do tempo, relatórios e área administrativa.
 
 - **Frontend:** Vue 3 + Vite (JavaScript), componentes `.vue` com `<script setup>`, `ref()`, `v-model` e `fetch`, **Vue Router** (rotas e guarda de navegação), **Pinia** (estado compartilhado) e **PrimeVue** (componentes de interface)
