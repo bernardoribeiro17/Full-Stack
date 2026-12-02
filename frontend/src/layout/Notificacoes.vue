@@ -2,10 +2,14 @@
 import { computed, ref } from 'vue';
 import { Bell } from '@lucide/vue';
 import { useForaClick } from '../composables/useForaClick';
-import { tarefas } from '../stores/tarefas';
-import { abrirTarefa } from '../stores/ui';
+import { storeToRefs } from 'pinia';
+import { useTarefasStore } from '../stores/tarefas';
+import { useUiStore } from '../stores/ui';
 import { textoVencimento } from '../utils/datas';
 import { chaveTarefa, diasParaVencer, estaAberta } from '../utils/tarefas';
+
+const { tarefas } = storeToRefs(useTarefasStore());
+const { abrirTarefa } = useUiStore();
 
 const aberto = ref(false);
 const raiz = ref(null);

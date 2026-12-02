@@ -1,13 +1,16 @@
-import { ref } from 'vue';
+import { defineStore } from 'pinia';
+import { useToast } from 'primevue/usetoast';
 
-/** Avisos rápidos no canto da tela ("Tarefa criada", "Não foi possível salvar"...). */
-export const toasts = ref([]);
-let proximoId = 1;
+// Esta e as próximas stores usam a outra forma de escrever no Pinia ("setup store"):
+// ref() vira state, computed() vira getter e funções viram actions.
 
-export function avisar(texto, tipo = 'ok') {
-  const id = proximoId++;
-  toasts.value.push({ id, texto, tipo });
-  setTimeout(() => {
-    toasts.value = toasts.value.filter((t) => t.id !== id);
-  }, 4000);
-}
+/** Avisos rápidos no canto da tela ("Tarefa criada", "Não foi possível salvar"...), com o Toast do PrimeVue. */
+export const useToastStore = defineStore('toast', () => {
+  const toast = useToast();
+
+  function avisar(texto, tipo = 'ok') {
+    toast.add({ severity: tipo === 'ok' ? 'success' : 'error', summary: texto, life: 4000 });
+  }
+
+  return { avisar };
+});

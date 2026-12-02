@@ -1,9 +1,16 @@
 <script setup>
+import Button from 'primevue/button';
+import InputText from 'primevue/inputtext';
+import Message from 'primevue/message';
+import Password from 'primevue/password';
 import { ref } from 'vue';
 import { mensagemErro } from '../api/erros';
-import { link } from '../navegacao';
-import { cadastrar } from '../stores/auth';
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '../stores/auth';
 import { EMAIL_MAX, SENHA_MAX, validarEmail, validarNome, validarSenhaCadastro } from '../utils/validacao';
+
+const auth = useAuthStore();
+const router = useRouter();
 
 const nome = ref('');
 const email = ref('');
@@ -20,7 +27,8 @@ async function enviar() {
 
   carregando.value = true;
   try {
-    await cadastrar(nome.value.trim(), email.value.trim().toLowerCase(), senha.value);
+    await auth.cadastrar(nome.value.trim(), email.value.trim().toLowerCase(), senha.value);
+    await router.replace('/para-voce');
   } catch (e) {
     erro.value =
       e instanceof TypeError
@@ -43,48 +51,51 @@ async function enviar() {
       <h2>Criar conta</h2>
       <p class="auth-subtitle">Leva menos de um minuto.</p>
 
-      <div v-if="erro" class="error-message" role="alert">{{ erro }}</div>
+      <Message v-if="erro" severity="error" class="auth-mensagem" role="alert">{{ erro }}</Message>
 
       <form novalidate @submit.prevent="enviar">
-        <div :class="['field', { 'field-invalido': erros.nome }]">
+        <div class="field">
           <label for="nome">Nome</label>
-          <input id="nome" v-model="nome" placeholder="Seu nome" maxlength="100" autocomplete="name" :disabled="carregando" required />
-          <span v-if="erros.nome" class="field-erro">{{ erros.nome }}</span>
+          <InputText id="nome" v-model="nome" placeholder="Seu nome" maxlength="100" autocomplete="name" :invalid="!!erros.nome" :disabled="carregando" fluid />
+          <Message v-if="erros.nome" severity="error" size="small" variant="simple">{{ erros.nome }}</Message>
         </div>
-        <div :class="['field', { 'field-invalido': erros.email }]">
+        <div class="field">
           <label for="email">E-mail</label>
-          <input
+          <InputText
             id="email"
             v-model="email"
             type="email"
             placeholder="voce@exemplo.com"
             autocomplete="username"
             :maxlength="EMAIL_MAX"
+            :invalid="!!erros.email"
             :disabled="carregando"
-            required
+            fluid
           />
-          <span v-if="erros.email" class="field-erro">{{ erros.email }}</span>
+          <Message v-if="erros.email" severity="error" size="small" variant="simple">{{ erros.email }}</Message>
         </div>
-        <div :class="['field', { 'field-invalido': erros.senha }]">
+        <div class="field">
           <label for="senha">Senha</label>
-          <input
-            id="senha"
+          <!-- feedback=false: o painel de força da senha ficaria por cima do botão Cadastrar.
+               A regra (mínimo 6 caracteres) é validada aqui e de novo na API. -->
+          <Password
             v-model="senha"
-            type="password"
+            input-id="senha"
             placeholder="Mínimo 6 caracteres"
             autocomplete="new-password"
             :maxlength="SENHA_MAX"
+            :feedback="false"
+            toggle-mask
+            :invalid="!!erros.senha"
             :disabled="carregando"
-            required
+            fluid
           />
-          <span v-if="erros.senha" class="field-erro">{{ erros.senha }}</span>
+          <Message v-if="erros.senha" severity="error" size="small" variant="simple">{{ erros.senha }}</Message>
         </div>
-        <button class="btn btn-primary" type="submit" :disabled="carregando">
-          {{ carregando ? 'Criando...' : 'Cadastrar' }}
-        </button>
+        <Button type="submit" :label="carregando ? 'Criando...' : 'Cadastrar'" :loading="carregando" fluid />
       </form>
 
-      <div class="auth-footer">Já tem conta? <a :href="link('/login')">Entrar</a></div>
+      <div class="auth-footer">Já tem conta? <RouterLink to="/login">Entrar</RouterLink></div>
     </div>
   </div>
 </template>

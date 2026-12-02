@@ -18,12 +18,18 @@ import {
   Shield,
   User,
 } from '@lucide/vue';
-import { estaEm, link, rota } from '../navegacao';
-import { usuario } from '../stores/auth';
-import { tarefas } from '../stores/tarefas';
+import { storeToRefs } from 'pinia';
+import { useRoute, useRouter } from 'vue-router';
+import { useAuthStore } from '../stores/auth';
+import { useTarefasStore } from '../stores/tarefas';
 import { estaAberta, estaAtrasada } from '../utils/tarefas';
 
 defineProps({ aberto: { type: Boolean, required: true } });
+
+const auth = useAuthStore();
+const { tarefas } = storeToRefs(useTarefasStore());
+const route = useRoute();
+const router = useRouter();
 
 const espacoAberto = ref(true);
 
@@ -49,29 +55,34 @@ const espaco = [
 ];
 
 const paraVoce = { rotulo: 'Para você', to: '/para-voce', icone: User };
-const administracao = { rotulo: 'Usuários', to: '/administracao', icone: Shield };
+const administracao = { rotulo: 'Usuários', to: '/admin', icone: Shield };
 
-// Esconder o menu de quem não é ADMIN é só experiência: quem bloqueia de verdade é a API (403).
-const ehAdmin = computed(() => usuario.value?.perfil === 'ADMIN');
+/** A rota atual é exatamente este destino (mesmo caminho e mesmos filtros)? */
+function estaEm(destino) {
+  const alvo = router.resolve(destino);
+  if (alvo.path !== route.path) return false;
+  const chaves = Object.keys(alvo.query);
+  return chaves.length === Object.keys(route.query).length && chaves.every((c) => route.query[c] === alvo.query[c]);
+}
 
 function estaAtivo(item) {
   if (item.to.includes('?')) return estaEm(item.to);
   // "Lista" só fica ativa quando nenhum filtro salvo está selecionado.
-  if (item.to === '/lista') return rota.pagina === 'lista' && !filtros.value.some((f) => estaEm(f.to));
-  return rota.pagina === item.to.slice(1);
+  if (item.to === '/lista') return route.path === '/lista' && !filtros.value.some((f) => estaEm(f.to));
+  return route.path === item.to;
 }
 </script>
 
 <template>
   <nav :class="['sidebar', { 'sidebar-fechada': !aberto }]" aria-label="Navegação principal" :aria-hidden="!aberto">
-    <a
-      :href="link(paraVoce.to)"
+    <RouterLink
+      :to="paraVoce.to"
       :class="['nav-item', { 'nav-item-ativo': estaAtivo(paraVoce) }]"
       :aria-current="estaAtivo(paraVoce) ? 'page' : undefined"
     >
       <component :is="paraVoce.icone" :size="16" aria-hidden="true" />
       <span class="nav-rotulo">{{ paraVoce.rotulo }}</span>
-    </a>
+    </RouterLink>
 
     <p class="nav-secao">Espaços</p>
     <button type="button" class="nav-item nav-espaco" :aria-expanded="espacoAberto" @click="espacoAberto = !espacoAberto">
@@ -81,41 +92,42 @@ function estaAtivo(item) {
       <ChevronRight v-else :size="14" aria-hidden="true" />
     </button>
     <div v-if="espacoAberto" class="nav-filhos">
-      <a
+      <RouterLink
         v-for="item in espaco"
         :key="item.to"
-        :href="link(item.to)"
+        :to="item.to"
         :class="['nav-item', { 'nav-item-ativo': estaAtivo(item) }]"
         :aria-current="estaAtivo(item) ? 'page' : undefined"
       >
         <component :is="item.icone" :size="16" aria-hidden="true" />
         <span class="nav-rotulo">{{ item.rotulo }}</span>
-      </a>
+      </RouterLink>
     </div>
 
     <p class="nav-secao">Filtros</p>
-    <a
+    <RouterLink
       v-for="item in filtros"
       :key="item.to"
-      :href="link(item.to)"
+      :to="item.to"
       :class="['nav-item', { 'nav-item-ativo': estaAtivo(item) }]"
       :aria-current="estaAtivo(item) ? 'page' : undefined"
     >
       <component :is="item.icone" :size="16" aria-hidden="true" />
       <span class="nav-rotulo">{{ item.rotulo }}</span>
       <span :class="['nav-contador', { 'nav-contador-alerta': item.alerta && item.contador > 0 }]">{{ item.contador }}</span>
-    </a>
+    </RouterLink>
 
-    <template v-if="ehAdmin">
+    <!-- Esconder o menu de quem não é ADMIN é só conveniência: quem bloqueia de verdade é a API (403). -->
+    <template v-if="auth.administrador">
       <p class="nav-secao">Administração</p>
-      <a
-        :href="link(administracao.to)"
+      <RouterLink
+        :to="administracao.to"
         :class="['nav-item', { 'nav-item-ativo': estaAtivo(administracao) }]"
         :aria-current="estaAtivo(administracao) ? 'page' : undefined"
       >
         <component :is="administracao.icone" :size="16" aria-hidden="true" />
         <span class="nav-rotulo">{{ administracao.rotulo }}</span>
-      </a>
+      </RouterLink>
     </template>
   </nav>
 </template>

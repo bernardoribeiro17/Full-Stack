@@ -1,45 +1,22 @@
 <script setup>
-import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
+import { storeToRefs } from 'pinia';
+import Button from 'primevue/button';
+import ConfirmDialog from 'primevue/confirmdialog';
+import { onMounted, onUnmounted, ref, watch } from 'vue';
+import { useRoute } from 'vue-router';
 import TarefaModal from '../components/TarefaModal.vue';
 import Toasts from '../components/Toasts.vue';
-import { rota, substituir } from '../navegacao';
-import Administracao from '../pages/Administracao.vue';
-import Calendario from '../pages/Calendario.vue';
-import Configuracoes from '../pages/Configuracoes.vue';
-import LinhaDoTempo from '../pages/LinhaDoTempo.vue';
-import Lista from '../pages/Lista.vue';
-import ParaVoce from '../pages/ParaVoce.vue';
-import Quadro from '../pages/Quadro.vue';
-import Relatorios from '../pages/Relatorios.vue';
-import Resumo from '../pages/Resumo.vue';
-import { carregando, erro, limparTarefas, recarregar, tentarNovamente } from '../stores/tarefas';
-import { fecharModal, modal } from '../stores/ui';
+import { useTarefasStore } from '../stores/tarefas';
+import { useUiStore } from '../stores/ui';
 import Sidebar from './Sidebar.vue';
 import Topbar from './Topbar.vue';
 
-// Cada tela do menu (#/nome-da-tela) e o componente que ela mostra.
-const PAGINAS = {
-  'para-voce': ParaVoce,
-  resumo: Resumo,
-  quadro: Quadro,
-  lista: Lista,
-  calendario: Calendario,
-  'linha-do-tempo': LinhaDoTempo,
-  relatorios: Relatorios,
-  configuracoes: Configuracoes,
-  administracao: Administracao,
-};
-
-const paginaAtual = computed(() => PAGINAS[rota.pagina] ?? ParaVoce);
-
-// Endereço desconhecido (ou #/login depois de entrar): vai para "Para você".
-watch(
-  () => rota.pagina,
-  (pagina) => {
-    if (!PAGINAS[pagina]) substituir('/para-voce');
-  },
-  { immediate: true },
-);
+// Estrutura das páginas internas: barra superior, menu lateral e, no meio, a página da rota (RouterView).
+const route = useRoute();
+const tarefasStore = useTarefasStore();
+const { carregando, erro } = storeToRefs(tarefasStore);
+const uiStore = useUiStore();
+const { modal } = storeToRefs(uiStore);
 
 const ehCelular = () => window.matchMedia('(max-width: 900px)').matches;
 
@@ -66,17 +43,17 @@ function alternarMenu() {
 
 // No celular o menu é uma gaveta: fecha ao navegar.
 watch(
-  () => [rota.pagina, rota.query],
+  () => route.fullPath,
   () => {
     if (ehCelular()) menuAberto.value = false;
   },
 );
 
 // Busca as tarefas ao entrar; ao sair da conta, esquece as do usuário anterior.
-onMounted(recarregar);
+onMounted(tarefasStore.recarregar);
 onUnmounted(() => {
-  limparTarefas();
-  fecharModal();
+  tarefasStore.limpar();
+  uiStore.fecharModal();
 });
 </script>
 
@@ -90,12 +67,14 @@ onUnmounted(() => {
         <p v-if="carregando" class="carregando">Carregando tarefas...</p>
         <div v-else-if="erro" class="bloco-erro">
           <p>{{ erro }}</p>
-          <button type="button" class="btn btn-secondary" @click="tentarNovamente">Tentar novamente</button>
+          <Button label="Tentar novamente" severity="secondary" @click="tarefasStore.tentarNovamente" />
         </div>
-        <component :is="paginaAtual" v-else />
+        <RouterView v-else />
       </main>
     </div>
-    <TarefaModal v-if="modal" :key="modal.modo === 'editar' ? modal.id : 'nova'" :estado="modal" @fechar="fecharModal" />
+    <TarefaModal v-if="modal" :key="modal.modo === 'editar' ? modal.id : 'nova'" :estado="modal" @fechar="uiStore.fecharModal" />
     <Toasts />
+    <!-- Janela de confirmação usada por useConfirm() (ex.: "Excluir tarefa?"). -->
+    <ConfirmDialog />
   </div>
 </template>

@@ -1,9 +1,18 @@
 <script setup>
+import Button from 'primevue/button';
+import InputText from 'primevue/inputtext';
+import Message from 'primevue/message';
+import Password from 'primevue/password';
 import { ref } from 'vue';
 import { mensagemErro } from '../api/erros';
-import { link } from '../navegacao';
-import { avisoSessao, entrar } from '../stores/auth';
+import { useRoute, useRouter } from 'vue-router';
+import { useAuthStore } from '../stores/auth';
 import { EMAIL_MAX, SENHA_MAX, validarEmail, validarSenhaLogin } from '../utils/validacao';
+
+// A página não conhece os detalhes da API: chama a action entrar() da store.
+const auth = useAuthStore();
+const router = useRouter();
+const route = useRoute();
 
 // Estado do formulário: ref() cria valores reativos; v-model liga cada campo à sua variável.
 const email = ref('');
@@ -14,8 +23,11 @@ const tocados = ref({ email: false, senha: false });
 const erro = ref('');
 const carregando = ref(false);
 const capsLock = ref(false);
-const campoEmail = ref(null);
-const campoSenha = ref(null);
+
+// Leva o foco a um campo pelo id (os campos do PrimeVue recebem o id no <input> por dentro).
+function focar(id) {
+  document.getElementById(id)?.focus();
+}
 
 const validadores = { email: validarEmail, senha: validarSenhaLogin };
 
@@ -39,20 +51,23 @@ async function enviar() {
   erros.value = { email: validarEmail(email.value), senha: validarSenhaLogin(senha.value) };
   tocados.value = { email: true, senha: true };
   // Leva o foco ao primeiro campo com problema.
-  if (erros.value.email) return campoEmail.value?.focus();
-  if (erros.value.senha) return campoSenha.value?.focus();
+  if (erros.value.email) return focar('email');
+  if (erros.value.senha) return focar('senha');
 
   carregando.value = true;
   try {
-    await entrar(email.value.toLowerCase(), senha.value);
-    // Deu certo: o App.vue troca o login pela aplicação (usuario deixou de ser null).
+    await auth.entrar(email.value.toLowerCase(), senha.value);
+    // Volta para a página que a pessoa tentou abrir antes do login (?redirect=...), ou vai para o painel.
+    const destino = typeof route.query.redirect === 'string' && route.query.redirect.startsWith('/') ? route.query.redirect : '/para-voce';
+    // replace: o login não fica no histórico (o botão Voltar não retorna para ele).
+    await router.replace(destino);
   } catch (e) {
     if (e instanceof TypeError) {
       erro.value = 'Não foi possível conectar ao servidor. Verifique se o backend está rodando.';
     } else if (e.status === 401) {
       // Não revela se o e-mail existe: a mesma mensagem para e-mail ou senha errados.
       erro.value = 'E-mail ou senha inválidos.';
-      campoSenha.value?.focus();
+      focar('senha');
     } else if (e.status === 429) {
       erro.value = 'Muitas tentativas de login. Aguarde um minuto e tente novamente.';
     } else {
@@ -75,17 +90,16 @@ async function enviar() {
       <h2>Entrar</h2>
       <p class="auth-subtitle">Acesse sua conta para ver suas tarefas.</p>
 
-      <div v-if="erro" class="error-message" role="alert">{{ erro }}</div>
-      <div v-else-if="avisoSessao" class="error-message" role="status">{{ avisoSessao }}</div>
+      <Message v-if="erro" severity="error" class="auth-mensagem" role="alert">{{ erro }}</Message>
+      <Message v-else-if="auth.avisoSessao" severity="warn" class="auth-mensagem">{{ auth.avisoSessao }}</Message>
 
       <!-- @submit.prevent: envia pelo JavaScript sem recarregar a página.
            novalidate: usamos nossas próprias mensagens em vez dos balões do navegador. -->
       <form novalidate @submit.prevent="enviar">
-        <div :class="['field', { 'field-invalido': tocados.email && erros.email }]">
+        <div class="field">
           <label for="email">E-mail</label>
-          <input
+          <InputText
             id="email"
-            ref="campoEmail"
             v-model="email"
             type="email"
             autocomplete="username"
@@ -94,45 +108,43 @@ async function enviar() {
             spellcheck="false"
             placeholder="voce@exemplo.com"
             :maxlength="EMAIL_MAX"
-            :aria-invalid="!!(tocados.email && erros.email)"
+            :invalid="!!(tocados.email && erros.email)"
             :aria-describedby="tocados.email && erros.email ? 'email-erro' : undefined"
             :disabled="carregando"
-            required
+            fluid
             @input="aoDigitar('email')"
             @blur="aoSair('email')"
           />
-          <span v-if="tocados.email && erros.email" id="email-erro" class="field-erro">{{ erros.email }}</span>
+          <Message v-if="tocados.email && erros.email" id="email-erro" severity="error" size="small" variant="simple">{{ erros.email }}</Message>
         </div>
 
-        <div :class="['field', { 'field-invalido': tocados.senha && erros.senha }]">
+        <div class="field">
           <label for="senha">Senha</label>
           <!-- type="password" esconde os caracteres na tela, mas não criptografa nada (para isso existe HTTPS). -->
-          <input
-            id="senha"
-            ref="campoSenha"
+          <Password
             v-model="senha"
-            type="password"
+            input-id="senha"
             autocomplete="current-password"
             placeholder="••••••••"
             :maxlength="SENHA_MAX"
-            :aria-invalid="!!(tocados.senha && erros.senha)"
+            :feedback="false"
+            toggle-mask
+            :invalid="!!(tocados.senha && erros.senha)"
             :aria-describedby="tocados.senha && erros.senha ? 'senha-erro' : undefined"
             :disabled="carregando"
-            required
+            fluid
             @input="aoDigitar('senha')"
             @blur="aoSair('senha')"
-            @keyup="capsLock = $event.getModifierState('CapsLock')"
+            @keyup="capsLock = $event.getModifierState?.('CapsLock') ?? false"
           />
-          <span v-if="tocados.senha && erros.senha" id="senha-erro" class="field-erro">{{ erros.senha }}</span>
-          <span v-if="capsLock" class="field-aviso">Caps Lock está ativado</span>
+          <Message v-if="tocados.senha && erros.senha" id="senha-erro" severity="error" size="small" variant="simple">{{ erros.senha }}</Message>
+          <Message v-if="capsLock" severity="warn" size="small" variant="simple">Caps Lock está ativado</Message>
         </div>
 
-        <button class="btn btn-primary" type="submit" :disabled="carregando">
-          {{ carregando ? 'Entrando...' : 'Entrar' }}
-        </button>
+        <Button type="submit" :label="carregando ? 'Entrando...' : 'Entrar'" :loading="carregando" fluid />
       </form>
 
-      <div class="auth-footer">Não tem conta? <a :href="link('/registro')">Cadastre-se</a></div>
+      <div class="auth-footer">Não tem conta? <RouterLink to="/registro">Cadastre-se</RouterLink></div>
     </div>
   </div>
 </template>

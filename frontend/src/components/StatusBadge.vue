@@ -1,9 +1,10 @@
 <script setup>
-import { classeBadgeStatus } from '../utils/badge';
+import Tag from 'primevue/tag';
+import { SEVERIDADE_STATUS } from '../utils/badge';
 
 defineProps({ status: { type: String, required: true } });
 </script>
 
 <template>
-  <span :class="classeBadgeStatus(status)">{{ status }}</span>
+  <Tag :value="status" :severity="SEVERIDADE_STATUS[status]" />
 </template>

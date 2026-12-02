@@ -1,18 +1,23 @@
 <script setup>
-import { onMounted, ref } from 'vue';
+import Column from 'primevue/column';
+import DataTable from 'primevue/datatable';
+import Message from 'primevue/message';
 import { ShieldAlert } from '@lucide/vue';
+import { onMounted, ref } from 'vue';
 import { api } from '../api/api';
 import { ErroApi, mensagemErro } from '../api/erros';
 import CabecalhoPagina from '../components/CabecalhoPagina.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
-import { usuario } from '../stores/auth';
+import PerfilTag from '../components/PerfilTag.vue';
+import { useAuthStore } from '../stores/auth';
 import { formatarData } from '../utils/datas';
 
 /*
- * Área administrativa: GET /api/usuarios (só ADMIN).
- * O menu só mostra este item para ADMIN, mas isso é apenas experiência: um CLIENTE que digitar
- * #/administracao na barra de endereço chega aqui, e quem nega o acesso é a API, com 403 Forbidden.
+ * Área administrativa (/admin): GET /api/usuarios (só ADMIN).
+ * O menu esconde o item e o Router (meta.admin) desvia o CLIENTE para o painel, mas isso é só conveniência:
+ * quem realmente nega o acesso é a API, com 403 Forbidden (teste em Configurações → "Testar acesso de ADMIN").
  */
+const auth = useAuthStore();
 const usuarios = ref([]);
 const carregando = ref(true);
 const proibido = ref(false);
@@ -34,42 +39,39 @@ onMounted(async () => {
   <div class="pagina">
     <CabecalhoPagina titulo="Usuários" subtitulo="Área administrativa: todos os usuários cadastrados." :migalhas="['Administração']" />
 
-    <p v-if="carregando" class="carregando">Carregando usuários...</p>
-
     <EstadoVazio
-      v-else-if="proibido"
+      v-if="proibido"
       titulo="Acesso negado (403)"
-      :texto="`Você está autenticado, mas o seu perfil (${usuario?.perfil}) não tem permissão para esta área. Quem decidiu foi a API, não a tela.`"
+      :texto="`Você está autenticado, mas o seu perfil (${auth.usuario?.perfil}) não tem permissão para esta área. Quem decidiu foi a API, não a tela.`"
     >
       <template #icone><ShieldAlert :size="32" aria-hidden="true" /></template>
     </EstadoVazio>
 
-    <div v-else-if="erro" class="bloco-erro"><p>{{ erro }}</p></div>
+    <Message v-else-if="erro" severity="error">{{ erro }}</Message>
 
-    <template v-else>
-      <div class="tabela-rolagem">
-        <table class="tabela tabela-estatica">
-          <thead>
-            <tr>
-              <th scope="col">Nome</th>
-              <th scope="col">E-mail</th>
-              <th scope="col">Perfil</th>
-              <th scope="col">Tarefas</th>
-              <th scope="col">Cadastro</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr v-for="u in usuarios" :key="u.id">
-              <td>{{ u.nome }}</td>
-              <td class="texto-suave">{{ u.email }}</td>
-              <td><span :class="['badge', 'badge-perfil', `badge-perfil-${u.perfil.toLowerCase()}`]">{{ u.perfil }}</span></td>
-              <td>{{ u.totalTarefas }}</td>
-              <td class="texto-suave">{{ formatarData(u.criadoEm.slice(0, 10)) }}</td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-      <p class="tabela-rodape">{{ usuarios.length }} {{ usuarios.length === 1 ? 'usuário' : 'usuários' }}</p>
-    </template>
+    <DataTable
+      v-else
+      :value="usuarios"
+      :loading="carregando"
+      data-key="id"
+      sort-field="criadoEm"
+      :sort-order="1"
+      paginator
+      :rows="10"
+      class="tabela-usuarios"
+    >
+      <Column field="nome" header="Nome" sortable />
+      <Column field="email" header="E-mail" sortable>
+        <template #body="{ data: u }"><span class="texto-suave">{{ u.email }}</span></template>
+      </Column>
+      <Column field="perfil" header="Perfil" sortable>
+        <template #body="{ data: u }"><PerfilTag :perfil="u.perfil" /></template>
+      </Column>
+      <Column field="totalTarefas" header="Tarefas" sortable />
+      <Column field="criadoEm" header="Cadastro" sortable>
+        <template #body="{ data: u }"><span class="texto-suave">{{ formatarData(u.criadoEm.slice(0, 10)) }}</span></template>
+      </Column>
+      <template #footer>{{ usuarios.length }} {{ usuarios.length === 1 ? 'usuário' : 'usuários' }}</template>
+    </DataTable>
   </div>
 </template>

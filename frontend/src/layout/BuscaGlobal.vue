@@ -3,10 +3,15 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue';
 import { Search } from '@lucide/vue';
 import StatusBadge from '../components/StatusBadge.vue';
 import { useForaClick } from '../composables/useForaClick';
-import { ir } from '../navegacao';
-import { tarefas } from '../stores/tarefas';
-import { abrirTarefa } from '../stores/ui';
+import { storeToRefs } from 'pinia';
+import { useRouter } from 'vue-router';
+import { useTarefasStore } from '../stores/tarefas';
+import { useUiStore } from '../stores/ui';
 import { chaveTarefa, normalizar } from '../utils/tarefas';
+
+const router = useRouter();
+const { tarefas } = storeToRefs(useTarefasStore());
+const { abrirTarefa } = useUiStore();
 
 const q = ref('');
 const aberto = ref(false);
@@ -35,7 +40,7 @@ const resultados = computed(() => {
 });
 
 function verTodos() {
-  ir(`/lista?q=${encodeURIComponent(termo.value)}`);
+  router.push({ path: '/lista', query: { q: termo.value } });
   aberto.value = false;
   campo.value?.blur();
 }

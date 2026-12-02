@@ -1,7 +1,7 @@
 <script setup>
 import { Circle, CircleCheck } from '@lucide/vue';
-import { atualizar } from '../stores/tarefas';
-import { abrirTarefa } from '../stores/ui';
+import { useTarefasStore } from '../stores/tarefas';
+import { useUiStore } from '../stores/ui';
 import { textoVencimento } from '../utils/datas';
 import { chaveTarefa } from '../utils/tarefas';
 import PrioridadeIcone from './PrioridadeIcone.vue';
@@ -12,6 +12,9 @@ defineProps({
   vazio: { type: String, required: true },
   limite: { type: Number, default: 6 },
 });
+
+const { atualizar } = useTarefasStore();
+const { abrirTarefa } = useUiStore();
 </script>
 
 <template>

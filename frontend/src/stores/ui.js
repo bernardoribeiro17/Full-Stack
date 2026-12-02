@@ -1,16 +1,21 @@
+import { defineStore } from 'pinia';
 import { ref } from 'vue';
 
 /** Janela de tarefa aberta: null | { modo: 'criar', inicial } | { modo: 'editar', id }. */
-export const modal = ref(null);
+export const useUiStore = defineStore('ui', () => {
+  const modal = ref(null);
 
-export function abrirCriar(inicial) {
-  modal.value = { modo: 'criar', inicial };
-}
+  function abrirCriar(inicial) {
+    modal.value = { modo: 'criar', inicial };
+  }
 
-export function abrirTarefa(id) {
-  modal.value = { modo: 'editar', id };
-}
+  function abrirTarefa(id) {
+    modal.value = { modo: 'editar', id };
+  }
 
-export function fecharModal() {
-  modal.value = null;
-}
+  function fecharModal() {
+    modal.value = null;
+  }
+
+  return { modal, abrirCriar, abrirTarefa, fecharModal };
+});

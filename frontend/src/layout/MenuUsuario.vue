@@ -2,9 +2,20 @@
 import { ref } from 'vue';
 import { LogOut, Settings } from '@lucide/vue';
 import Avatar from '../components/Avatar.vue';
+import PerfilTag from '../components/PerfilTag.vue';
 import { useForaClick } from '../composables/useForaClick';
-import { link } from '../navegacao';
-import { sair, usuario } from '../stores/auth';
+import { storeToRefs } from 'pinia';
+import { useRouter } from 'vue-router';
+import { useAuthStore } from '../stores/auth';
+
+const auth = useAuthStore();
+const { usuario } = storeToRefs(auth);
+const router = useRouter();
+
+async function sair() {
+  await auth.sair();
+  router.replace('/login');
+}
 
 const aberto = ref(false);
 const raiz = ref(null);
@@ -22,12 +33,12 @@ useForaClick(raiz, aberto, () => (aberto.value = false));
         <div>
           <p class="conta-nome">{{ usuario?.nome }}</p>
           <p class="conta-email">{{ usuario?.email }}</p>
-          <span :class="['badge', 'badge-perfil', `badge-perfil-${usuario?.perfil?.toLowerCase()}`]">{{ usuario?.perfil }}</span>
+          <PerfilTag :perfil="usuario?.perfil" />
         </div>
       </div>
-      <a :href="link('/configuracoes')" class="pop-item" @click="aberto = false">
+      <RouterLink to="/configuracoes" class="pop-item" @click="aberto = false">
         <span class="pop-item-linha"><Settings :size="16" aria-hidden="true" /> Configurações</span>
-      </a>
+      </RouterLink>
       <button type="button" class="pop-item" @click="sair">
         <span class="pop-item-linha"><LogOut :size="16" aria-hidden="true" /> Sair</span>
       </button>

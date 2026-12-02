@@ -99,8 +99,13 @@
 
 html,
 body,
-#root {
+#app {
   height: 100%;
+}
+
+/* Os componentes do PrimeVue usam rem: 14px deixa a densidade igual à do resto da interface (que usa px). */
+html {
+  font-size: 14px;
 }
 
 body {
@@ -191,9 +196,8 @@ button {
   margin-bottom: 4px;
 }
 
-input,
-select,
-textarea {
+/* :where() zera a especificidade: estas regras valem para campos nativos e não atrapalham os do PrimeVue. */
+:where(input, select, textarea) {
   width: 100%;
   font-family: inherit;
   font-size: 14px;
@@ -205,27 +209,22 @@ textarea {
   transition: border-color 0.12s, background 0.12s;
 }
 
-input:hover,
-select:hover,
-textarea:hover {
+:where(input, select, textarea):where(:hover) {
   background: var(--color-surface-2);
 }
 
-input:focus,
-select:focus,
-textarea:focus {
+:where(input, select, textarea):where(:focus) {
   outline: none;
   border-color: var(--color-primary);
   box-shadow: 0 0 0 1px var(--color-primary);
   background: var(--color-bg-sunken);
 }
 
-input::placeholder,
-textarea::placeholder {
+:where(input, textarea)::placeholder {
   color: var(--color-text-muted);
 }
 
-textarea {
+:where(textarea) {
   resize: vertical;
   line-height: 1.5;
 }

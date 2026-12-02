@@ -1,21 +1,19 @@
-import { ref } from 'vue';
-import { erroDaResposta } from '../api/erros';
+import { defineStore } from 'pinia';
+import { api } from '../api/api';
+import { ErroApi, erroDaResposta } from '../api/erros';
 
 /*
- * Estado da autenticação, compartilhado por todas as telas.
+ * Store de autenticação (Pinia): o mesmo estado para o login, o menu, as páginas e o Router.
  *
  * Onde fica cada token:
- *  - access token (JWT, curta duração): em MEMÓRIA, nesta variável. Não vai para o localStorage,
- *    então um script injetado não o encontra lá. Recarregar a página apaga a memória...
- *  - refresh token (longa duração): num cookie HttpOnly que o servidor cria. O JavaScript da página
- *    não consegue ler esse cookie; o navegador só o envia para /api/auth/*.
- *    Ao abrir/recarregar a página, chamamos POST /api/auth/refresh para recuperar a sessão.
+ *  - accessToken (JWT, curta duração): em MEMÓRIA, aqui na store. Não vai para o localStorage.
+ *    Ao recarregar a página (F5) a memória é apagada...
+ *  - refresh token (longa duração): num cookie HttpOnly criado pelo servidor. O JavaScript não consegue
+ *    ler esse cookie; o navegador só o envia para /api/auth/*. Depois do F5, o Router chama
+ *    restaurarSessao(), que usa esse cookie para pedir um novo accessToken (bônus da aula de JWT).
  *
  * Nunca coloque o token em console.log, na URL ou no Git.
  */
-export const token = ref('');
-export const usuario = ref(null); // { id, nome, email, perfil }
-export const avisoSessao = ref(''); // mensagem mostrada na tela de login (ex.: sessão expirada)
 
 function postarAuth(caminho, corpo) {
   return fetch(`/api/auth/${caminho}`, {
@@ -25,71 +23,104 @@ function postarAuth(caminho, corpo) {
   });
 }
 
-function guardarSessao(dados) {
-  token.value = dados.accessToken;
-  usuario.value = dados.usuario;
-  avisoSessao.value = '';
-}
-
-export function limparSessao() {
-  token.value = '';
-  usuario.value = null;
-}
-
-/** POST /api/auth/login. Lança ErroApi (401 = credenciais inválidas, 429 = muitas tentativas...). */
-export async function entrar(email, senha) {
-  const resposta = await postarAuth('login', { email, senha });
-  if (!resposta.ok) throw await erroDaResposta(resposta);
-  guardarSessao(await resposta.json());
-}
-
-/** POST /api/auth/register: cria a conta (sempre como CLIENTE) e já entra. */
-export async function cadastrar(nome, email, senha) {
-  const resposta = await postarAuth('register', { nome, email, senha });
-  if (!resposta.ok) throw await erroDaResposta(resposta);
-  guardarSessao(await resposta.json());
-}
-
+// Várias requisições podem receber 401 ao mesmo tempo: só uma renovação acontece.
 let renovacaoEmAndamento = null;
 
-/**
- * POST /api/auth/refresh: usa o cookie HttpOnly para obter um novo access token.
- * Devolve true se conseguiu. Se várias requisições pedirem ao mesmo tempo, só uma renovação acontece.
- */
-export function renovarSessao() {
-  if (!renovacaoEmAndamento) {
-    renovacaoEmAndamento = (async () => {
-      try {
-        const resposta = await postarAuth('refresh');
-        if (!resposta.ok) return false;
-        guardarSessao(await resposta.json());
-        return true;
-      } catch {
-        return false;
-      } finally {
-        renovacaoEmAndamento = null;
+export const useAuthStore = defineStore('auth', {
+  state: () => ({
+    usuario: null, // { id, nome, email, perfil }
+    accessToken: '',
+    avisoSessao: '', // mensagem mostrada na tela de login (ex.: sessão expirada)
+    sessaoRestaurada: false, // já tentamos recuperar a sessão pelo cookie depois de abrir a página?
+  }),
+
+  getters: {
+    autenticado: (s) => Boolean(s.accessToken && s.usuario),
+    administrador: (s) => s.usuario?.perfil === 'ADMIN',
+  },
+
+  actions: {
+    guardarSessao(dados) {
+      this.usuario = dados.usuario;
+      this.accessToken = dados.accessToken;
+      this.avisoSessao = '';
+    },
+
+    /** POST /api/auth/login. Lança ErroApi (401 = credenciais inválidas, 429 = muitas tentativas...). */
+    async entrar(email, senha) {
+      const r = await postarAuth('login', { email, senha });
+      if (!r.ok) throw await erroDaResposta(r);
+      this.guardarSessao(await r.json());
+    },
+
+    /** POST /api/auth/register: cria a conta (sempre como CLIENTE) e já entra. */
+    async cadastrar(nome, email, senha) {
+      const r = await postarAuth('register', { nome, email, senha });
+      if (!r.ok) throw await erroDaResposta(r);
+      this.guardarSessao(await r.json());
+    },
+
+    /** POST /api/auth/refresh: usa o cookie HttpOnly para obter um novo accessToken. Devolve true se conseguiu. */
+    renovar() {
+      if (!renovacaoEmAndamento) {
+        renovacaoEmAndamento = (async () => {
+          try {
+            const r = await postarAuth('refresh');
+            if (!r.ok) return false;
+            this.guardarSessao(await r.json());
+            return true;
+          } catch {
+            return false;
+          } finally {
+            renovacaoEmAndamento = null;
+          }
+        })();
       }
-    })();
-  }
-  return renovacaoEmAndamento;
-}
+      return renovacaoEmAndamento;
+    },
 
-/** Sessão expirou de vez (nem o refresh token vale mais): volta para o login com um aviso. */
-export function encerrarPorExpiracao() {
-  limparSessao();
-  avisoSessao.value = 'Sua sessão expirou. Entre novamente.';
-}
+    /** Chamado pelo Router na primeira navegação depois de abrir/recarregar a página. */
+    async restaurarSessao() {
+      if (this.sessaoRestaurada) return;
+      await this.renovar();
+      this.sessaoRestaurada = true;
+    },
 
-/**
- * Logout: o servidor revoga o refresh token e apaga o cookie.
- * O access token já emitido continua válido até expirar (JWT não é "desligado" no servidor),
- * por isso ele tem vida curta e é apagado da memória aqui.
- */
-export async function sair() {
-  try {
-    await postarAuth('logout');
-  } catch {
-    // mesmo sem conexão, a sessão local é encerrada
-  }
-  limparSessao();
-}
+    /**
+     * GET /api/auth/me: pergunta ao servidor se o token ainda vale.
+     * Quem verifica assinatura e validade é o AuthGuard do backend; o getter `autenticado` não faz isso.
+     * Devolve false para 401 (sessão inválida). Falha de rede lança erro (não confundir com 401).
+     */
+    async conferir() {
+      try {
+        this.usuario = await api('/auth/me');
+        return true;
+      } catch (e) {
+        if (e instanceof ErroApi && e.status === 401) return false;
+        throw e;
+      }
+    },
+
+    /** Sessão expirada de vez (nem o refresh token vale mais): limpa a store e avisa no login. */
+    encerrarPorExpiracao(mensagem = 'Sua sessão expirou. Entre novamente.') {
+      this.usuario = null;
+      this.accessToken = '';
+      this.avisoSessao = mensagem;
+    },
+
+    /**
+     * Logout: o servidor revoga o refresh token e apaga o cookie; aqui a store volta ao estado inicial.
+     * O accessToken já emitido continua válido até expirar (JWT não é "desligado" no servidor),
+     * por isso ele tem vida curta.
+     */
+    async sair() {
+      try {
+        await postarAuth('logout');
+      } catch {
+        // mesmo sem conexão, a sessão local é encerrada
+      }
+      this.$reset();
+      this.sessaoRestaurada = true; // não tenta recuperar a sessão que acabou de ser encerrada
+    },
+  },
+});

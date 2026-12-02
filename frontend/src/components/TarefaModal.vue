@@ -1,32 +1,48 @@
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
-import { Trash2, X } from '@lucide/vue';
-import { atualizar, carregando, criar, excluir, tarefas } from '../stores/tarefas';
-import { slug } from '../utils/badge';
+import { storeToRefs } from 'pinia';
+import Button from 'primevue/button';
+import DatePicker from 'primevue/datepicker';
+import Dialog from 'primevue/dialog';
+import InputText from 'primevue/inputtext';
+import Select from 'primevue/select';
+import Textarea from 'primevue/textarea';
+import { useConfirm } from 'primevue/useconfirm';
+import { Trash2 } from '@lucide/vue';
+import { computed, onMounted, ref, watch } from 'vue';
+import { useTarefasStore } from '../stores/tarefas';
 import { PRIORIDADES, STATUS } from '../utils/constantes';
-import { formatarData } from '../utils/datas';
+import { formatarData, paraData, paraISO } from '../utils/datas';
 import { chaveTarefa } from '../utils/tarefas';
-import SeletorData from './SeletorData.vue';
+import PrioridadeIcone from './PrioridadeIcone.vue';
+import StatusBadge from './StatusBadge.vue';
 
-// Janela para criar uma tarefa nova ou ver/editar uma existente.
+// Janela (Dialog do PrimeVue) para criar uma tarefa nova ou ver/editar uma existente.
 const props = defineProps({
   estado: { type: Object, required: true }, // { modo: 'criar', inicial } | { modo: 'editar', id }
 });
 const emit = defineEmits(['fechar']);
+
+const tarefasStore = useTarefasStore();
+const { tarefas, carregando } = storeToRefs(tarefasStore); // storeToRefs mantém a reatividade ao desestruturar
+const { atualizar, criar, excluir } = tarefasStore;
+const confirm = useConfirm();
 
 const editando = props.estado.modo === 'editar';
 const tarefa = computed(() => (editando ? tarefas.value.find((t) => t.id === props.estado.id) : undefined));
 const inicial = props.estado.modo === 'criar' ? props.estado.inicial : undefined;
 
 // v-model mantém cada campo sincronizado com estas variáveis reativas.
+const visivel = ref(true);
 const titulo = ref(tarefa.value?.titulo ?? '');
 const descricao = ref(tarefa.value?.descricao ?? '');
-const status = ref(tarefa.value?.status ?? inicial?.status ?? '');
-const prioridade = ref(tarefa.value?.prioridade ?? '');
-const data = ref(tarefa.value?.dataVencimento?.slice(0, 10) ?? inicial?.dataVencimento ?? '');
+const status = ref(tarefa.value?.status ?? inicial?.status ?? null);
+const prioridade = ref(tarefa.value?.prioridade ?? null);
+// O DatePicker trabalha com Date; a API usa 'AAAA-MM-DD'.
+const data = ref(paraData(tarefa.value?.dataVencimento ?? inicial?.dataVencimento));
 const salvando = ref(false);
 const campoTitulo = ref(null);
-const confirmandoExclusao = ref(false);
+
+const dataISO = computed(() => (data.value ? paraISO(data.value) : ''));
 
 const alterado = computed(() => {
   const t = tarefa.value;
@@ -36,19 +52,17 @@ const alterado = computed(() => {
     descricao.value.trim() !== (t.descricao ?? '') ||
     status.value !== t.status ||
     prioridade.value !== t.prioridade ||
-    data.value !== (t.dataVencimento?.slice(0, 10) ?? '')
+    dataISO.value !== (t.dataVencimento?.slice(0, 10) ?? '')
   );
 });
 
-const podeSalvar = computed(() => titulo.value.trim() && status.value && prioridade.value && alterado.value && !salvando.value);
+const podeSalvar = computed(() => Boolean(titulo.value.trim() && status.value && prioridade.value && alterado.value && !salvando.value));
 
 const fechar = () => emit('fechar');
-const tecla = (e) => e.key === 'Escape' && fechar();
+
 onMounted(() => {
-  window.addEventListener('keydown', tecla);
-  if (!tarefa.value) campoTitulo.value?.focus(); // nova tarefa: já começa digitando o título
+  if (!tarefa.value) setTimeout(() => campoTitulo.value?.$el?.focus(), 50); // nova tarefa: já começa digitando o título
 });
-onBeforeUnmount(() => window.removeEventListener('keydown', tecla));
 
 // A tarefa pode ter sido excluída em outro lugar enquanto a janela estava aberta.
 watch(
@@ -65,7 +79,7 @@ async function salvar() {
   const ok = tarefa.value
     ? await atualizar(
         tarefa.value.id,
-        { titulo: titulo.value.trim(), descricao: descricao.value.trim(), status: status.value, prioridade: prioridade.value, dataVencimento: data.value || null },
+        { titulo: titulo.value.trim(), descricao: descricao.value.trim(), status: status.value, prioridade: prioridade.value, dataVencimento: dataISO.value || null },
         'Alterações salvas',
       )
     : await criar({
@@ -73,88 +87,114 @@ async function salvar() {
         descricao: descricao.value.trim() || undefined,
         status: status.value,
         prioridade: prioridade.value,
-        dataVencimento: data.value || undefined,
+        dataVencimento: dataISO.value || undefined,
       });
   salvando.value = false;
-  if (ok) fechar();
+  if (ok) visivel.value = false;
 }
 
-async function confirmarExclusao() {
+function confirmarExclusao() {
   const id = tarefa.value?.id;
-  fechar();
-  if (id) await excluir(id);
+  if (!id) return;
+  confirm.require({
+    header: 'Excluir tarefa',
+    message: `Excluir "${tarefa.value.titulo}"? Esta ação não pode ser desfeita.`,
+    acceptProps: { label: 'Excluir', severity: 'danger' },
+    rejectProps: { label: 'Manter', severity: 'secondary', outlined: true },
+    accept: async () => {
+      visivel.value = false;
+      await excluir(id);
+    },
+  });
 }
 </script>
 
 <template>
-  <div v-if="!editando || tarefa" class="modal-fundo" @mousedown.self="fechar">
-    <form class="modal" role="dialog" aria-modal="true" :aria-label="tarefa ? 'Detalhes da tarefa' : 'Nova tarefa'" @submit.prevent="salvar">
-      <div class="modal-topo">
-        <span class="modal-chave">{{ tarefa ? chaveTarefa(tarefa) : 'Nova tarefa' }}</span>
-        <button type="button" class="btn btn-subtle btn-icone" aria-label="Fechar" @click="fechar">
-          <X :size="18" aria-hidden="true" />
-        </button>
-      </div>
-
-      <div class="modal-corpo">
-        <div class="modal-principal">
-          <input ref="campoTitulo" v-model="titulo" class="campo-titulo" placeholder="O que precisa ser feito?" aria-label="Título" maxlength="200" required />
-          <div class="field">
-            <label for="modal-descricao">Descrição</label>
-            <textarea id="modal-descricao" v-model="descricao" rows="7" maxlength="5000" placeholder="Adicione detalhes, links ou critérios de pronto" />
-          </div>
+  <Dialog
+    v-model:visible="visivel"
+    modal
+    dismissable-mask
+    :draggable="false"
+    class="modal-tarefa"
+    :header="tarefa ? chaveTarefa(tarefa) : 'Nova tarefa'"
+    :aria-label="tarefa ? 'Detalhes da tarefa' : 'Nova tarefa'"
+    @after-hide="fechar"
+  >
+    <form id="form-tarefa" class="modal-corpo" @submit.prevent="salvar">
+      <div class="modal-principal">
+        <InputText
+          ref="campoTitulo"
+          v-model="titulo"
+          class="campo-titulo"
+          placeholder="O que precisa ser feito?"
+          aria-label="Título"
+          maxlength="200"
+          fluid
+        />
+        <div class="field">
+          <label for="modal-descricao">Descrição</label>
+          <Textarea
+            id="modal-descricao"
+            v-model="descricao"
+            rows="7"
+            maxlength="5000"
+            auto-resize
+            fluid
+            placeholder="Adicione detalhes, links ou critérios de pronto"
+          />
         </div>
-
-        <aside class="modal-lateral">
-          <h2 class="modal-lateral-titulo">Detalhes</h2>
-          <div class="field">
-            <label for="modal-status">Status</label>
-            <select id="modal-status" v-model="status" :class="['select-status', status ? `select-status-${slug(status)}` : 'select-status-vazio']" required>
-              <option value="" disabled>Selecione...</option>
-              <option v-for="s in STATUS" :key="s" :value="s">{{ s }}</option>
-            </select>
-          </div>
-          <div class="field">
-            <label for="modal-prioridade">Prioridade</label>
-            <select
-              id="modal-prioridade"
-              v-model="prioridade"
-              :class="['select-prioridade', prioridade ? `select-prioridade-${slug(prioridade)}` : 'select-prioridade-vazia']"
-              required
-            >
-              <option value="" disabled>Selecione...</option>
-              <option v-for="p in PRIORIDADES" :key="p" :value="p">{{ p }}</option>
-            </select>
-          </div>
-          <div class="field field-vencimento">
-            <label for="modal-vencimento">
-              <span>Vencimento</span>
-              <span class="vencimento-opcional">Opcional</span>
-            </label>
-            <SeletorData v-model="data" />
-            <p class="vencimento-ajuda">Defina até quando esta tarefa deve ser concluída.</p>
-          </div>
-          <p v-if="tarefa?.criadoEm" class="modal-meta">Criada em {{ formatarData(tarefa.criadoEm.slice(0, 10)) }}</p>
-        </aside>
       </div>
 
-      <div class="modal-rodape">
-        <template v-if="tarefa">
-          <div v-if="confirmandoExclusao" class="modal-exclusao">
-            <span>Excluir esta tarefa?</span>
-            <button type="button" class="btn btn-danger" @click="confirmarExclusao">Excluir</button>
-            <button type="button" class="btn btn-subtle" @click="confirmandoExclusao = false">Manter</button>
-          </div>
-          <button v-else type="button" class="btn btn-danger-ghost" @click="confirmandoExclusao = true">
-            <Trash2 :size="14" aria-hidden="true" /> Excluir
-          </button>
-        </template>
-        <span class="espaco" />
-        <button type="button" class="btn btn-subtle" @click="fechar">Cancelar</button>
-        <button type="submit" class="btn btn-primary" :disabled="!podeSalvar">
-          {{ tarefa ? 'Salvar alterações' : 'Criar tarefa' }}
-        </button>
-      </div>
+      <aside class="modal-lateral">
+        <h2 class="modal-lateral-titulo">Detalhes</h2>
+        <div class="field">
+          <label for="modal-status">Status</label>
+          <Select v-model="status" input-id="modal-status" :options="STATUS" placeholder="Selecione..." fluid>
+            <template #value="{ value, placeholder }">
+              <StatusBadge v-if="value" :status="value" />
+              <span v-else>{{ placeholder }}</span>
+            </template>
+            <template #option="{ option }"><StatusBadge :status="option" /></template>
+          </Select>
+        </div>
+        <div class="field">
+          <label for="modal-prioridade">Prioridade</label>
+          <Select v-model="prioridade" input-id="modal-prioridade" :options="PRIORIDADES" placeholder="Selecione..." fluid>
+            <template #value="{ value, placeholder }">
+              <PrioridadeIcone v-if="value" :prioridade="value" com-rotulo />
+              <span v-else>{{ placeholder }}</span>
+            </template>
+            <template #option="{ option }"><PrioridadeIcone :prioridade="option" com-rotulo /></template>
+          </Select>
+        </div>
+        <div class="field">
+          <label for="modal-vencimento">
+            <span>Vencimento</span>
+            <span class="vencimento-opcional">Opcional</span>
+          </label>
+          <DatePicker
+            v-model="data"
+            input-id="modal-vencimento"
+            date-format="dd/mm/yy"
+            placeholder="dd/mm/aaaa"
+            show-icon
+            icon-display="input"
+            show-button-bar
+            fluid
+          />
+          <p class="vencimento-ajuda">Defina até quando esta tarefa deve ser concluída.</p>
+        </div>
+        <p v-if="tarefa?.criadoEm" class="modal-meta">Criada em {{ formatarData(tarefa.criadoEm.slice(0, 10)) }}</p>
+      </aside>
     </form>
-  </div>
+
+    <template #footer>
+      <Button v-if="tarefa" label="Excluir" severity="danger" text @click="confirmarExclusao">
+        <template #icon><Trash2 :size="14" aria-hidden="true" /></template>
+      </Button>
+      <span class="espaco" />
+      <Button label="Cancelar" severity="secondary" text @click="visivel = false" />
+      <Button type="submit" form="form-tarefa" :label="tarefa ? 'Salvar alterações' : 'Criar tarefa'" :disabled="!podeSalvar" :loading="salvando" />
+    </template>
+  </Dialog>
 </template>

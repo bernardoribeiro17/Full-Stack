@@ -5,14 +5,20 @@ import { ABAS_TRABALHO } from '../components/abas';
 import BarraFiltros from '../components/BarraFiltros.vue';
 import CabecalhoPagina from '../components/CabecalhoPagina.vue';
 import { useFiltros } from '../composables/useFiltros';
-import { atualizar, tarefas } from '../stores/tarefas';
-import { abrirCriar, abrirTarefa } from '../stores/ui';
+import { storeToRefs } from 'pinia';
+import Button from 'primevue/button';
+import { useTarefasStore } from '../stores/tarefas';
+import { useUiStore } from '../stores/ui';
 import { slug } from '../utils/badge';
 import { DIAS_SEMANA_CURTOS, diferencaDias, formatarMes, hoje, paraISO, somarDias } from '../utils/datas';
 import { aplicarFiltros } from '../utils/tarefas';
 
 const POR_DIA = 3;
 
+const tarefasStore = useTarefasStore();
+const { tarefas } = storeToRefs(tarefasStore);
+const { atualizar } = tarefasStore;
+const { abrirCriar, abrirTarefa } = useUiStore();
 const { filtros } = useFiltros();
 const mes = ref(new Date(hoje().getFullYear(), hoje().getMonth(), 1));
 const sobre = ref(null);
@@ -78,13 +84,13 @@ function soltar(e, iso) {
 
     <div class="cal-barra">
       <div class="cal-nav">
-        <button type="button" class="btn btn-secondary btn-icone" aria-label="Mês anterior" @click="mudarMes(-1)">
-          <ChevronLeft :size="16" aria-hidden="true" />
-        </button>
-        <button type="button" class="btn btn-secondary btn-icone" aria-label="Próximo mês" @click="mudarMes(1)">
-          <ChevronRight :size="16" aria-hidden="true" />
-        </button>
-        <button type="button" class="btn btn-secondary" @click="irParaHoje">Hoje</button>
+        <Button severity="secondary" outlined aria-label="Mês anterior" @click="mudarMes(-1)">
+          <template #icon><ChevronLeft :size="16" aria-hidden="true" /></template>
+        </Button>
+        <Button severity="secondary" outlined aria-label="Próximo mês" @click="mudarMes(1)">
+          <template #icon><ChevronRight :size="16" aria-hidden="true" /></template>
+        </Button>
+        <Button label="Hoje" severity="secondary" outlined @click="irParaHoje" />
       </div>
       <h2 class="cal-mes">{{ formatarMes(mes) }}</h2>
       <p class="cal-dica">Arraste uma tarefa para outro dia para mudar o vencimento.</p>

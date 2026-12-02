@@ -1,13 +1,17 @@
 <script setup>
 import { computed } from 'vue';
 import { Download } from '@lucide/vue';
+import Button from 'primevue/button';
 import BarrasVerticais from '../components/BarrasVerticais.vue';
 import CabecalhoPagina from '../components/CabecalhoPagina.vue';
-import { tarefas } from '../stores/tarefas';
+import { storeToRefs } from 'pinia';
+import { useTarefasStore } from '../stores/tarefas';
 import { PRIORIDADES, STATUS } from '../utils/constantes';
 import { dataDeCriacao, diferencaDias, formatarDataCurta, hoje, somarDias } from '../utils/datas';
 import { exportarCSV } from '../utils/exportar';
 import { diasParaVencer, estaAberta, estaAtrasada } from '../utils/tarefas';
+
+const { tarefas } = storeToRefs(useTarefasStore());
 
 const abertas = computed(() => tarefas.value.filter(estaAberta));
 
@@ -62,9 +66,9 @@ const indicadores = computed(() => {
   <div class="pagina">
     <CabecalhoPagina titulo="Relatórios" :migalhas="['Espaços', 'Gerenciador de Tarefas']">
       <template #acoes>
-        <button type="button" class="btn btn-secondary" :disabled="indicadores.total === 0" @click="exportarCSV(tarefas)">
-          <Download :size="14" aria-hidden="true" /> Exportar CSV
-        </button>
+        <Button label="Exportar CSV" severity="secondary" :disabled="indicadores.total === 0" @click="exportarCSV(tarefas)">
+          <template #icon><Download :size="14" aria-hidden="true" /></template>
+        </Button>
       </template>
     </CabecalhoPagina>
 

@@ -5,8 +5,8 @@ import CabecalhoPagina from '../components/CabecalhoPagina.vue';
 import ListaCompacta from '../components/ListaCompacta.vue';
 import PrioridadeIcone from '../components/PrioridadeIcone.vue';
 import Rosca from '../components/Rosca.vue';
-import { link } from '../navegacao';
-import { tarefas } from '../stores/tarefas';
+import { storeToRefs } from 'pinia';
+import { useTarefasStore } from '../stores/tarefas';
 import { PRIORIDADES, STATUS } from '../utils/constantes';
 import { dataDeCriacao, hoje, somarDias } from '../utils/datas';
 import { compararVencimento, diasParaVencer, estaAberta, estaAtrasada, maisRecentes } from '../utils/tarefas';
@@ -17,6 +17,8 @@ const CORES = {
   Concluída: 'var(--color-concluida)',
   Cancelada: 'var(--color-cancelada)',
 };
+
+const { tarefas } = storeToRefs(useTarefasStore());
 
 const total = computed(() => tarefas.value.length);
 const abertas = computed(() => tarefas.value.filter(estaAberta));
@@ -69,10 +71,10 @@ const recentes = computed(() => maisRecentes(tarefas.value));
     <CabecalhoPagina titulo="Resumo" :migalhas="['Espaços', 'Gerenciador de Tarefas']" />
 
     <div class="cartoes-resumo">
-      <a
+      <RouterLink
         v-for="c in cartoes"
         :key="c.rotulo"
-        :href="link(c.to)"
+        :to="c.to"
         :class="['cartao-resumo', { 'cartao-resumo-alerta': c.alerta, 'cartao-resumo-neutro': c.neutro }]"
       >
         <span class="cartao-resumo-icone"><component :is="c.icone" :size="20" aria-hidden="true" /></span>
@@ -80,7 +82,7 @@ const recentes = computed(() => maisRecentes(tarefas.value));
           <span class="cartao-resumo-linha"><strong>{{ c.valor }}</strong> {{ c.rotulo }}</span>
           <span class="cartao-resumo-detalhe">{{ c.detalhe }}</span>
         </span>
-      </a>
+      </RouterLink>
     </div>
 
     <div class="grade-paineis">
@@ -91,11 +93,11 @@ const recentes = computed(() => maisRecentes(tarefas.value));
           <Rosca :fatias="fatias" :total="total" :legenda="legendaRosca" />
           <ul class="rosca-legenda-lista">
             <li v-for="f in fatias" :key="f.rotulo">
-              <a :href="link(`/lista?status=${encodeURIComponent(f.rotulo)}`)" class="legenda-item">
+              <RouterLink :to="{ path: '/lista', query: { status: f.rotulo } }" class="legenda-item">
                 <span class="legenda-cor" :style="{ background: f.cor }" />
                 <span class="legenda-rotulo">{{ f.rotulo }}</span>
                 <strong>{{ f.valor }}</strong>
-              </a>
+              </RouterLink>
             </li>
           </ul>
         </div>

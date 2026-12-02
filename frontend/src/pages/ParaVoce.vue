@@ -1,13 +1,19 @@
 <script setup>
 import { computed } from 'vue';
 import { Inbox } from '@lucide/vue';
+import Button from 'primevue/button';
 import CabecalhoPagina from '../components/CabecalhoPagina.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import ListaCompacta from '../components/ListaCompacta.vue';
-import { usuario } from '../stores/auth';
-import { tarefas } from '../stores/tarefas';
-import { abrirCriar } from '../stores/ui';
+import { storeToRefs } from 'pinia';
+import { useTarefasStore } from '../stores/tarefas';
+import { useAuthStore } from '../stores/auth';
+import { useUiStore } from '../stores/ui';
 import { compararVencimento, diasParaVencer, estaAberta, maisRecentes } from '../utils/tarefas';
+
+const auth = useAuthStore();
+const { tarefas } = storeToRefs(useTarefasStore());
+const { abrirCriar } = useUiStore();
 
 const abertas = computed(() => tarefas.value.filter(estaAberta));
 const atencao = computed(() => abertas.value.filter((t) => (diasParaVencer(t) ?? 1) <= 0).sort(compararVencimento));
@@ -24,7 +30,7 @@ const proximas = computed(() => {
 const recentes = computed(() => maisRecentes(tarefas.value));
 
 const subtitulo = computed(() => {
-  const primeiroNome = usuario.value?.nome?.split(' ')[0];
+  const primeiroNome = auth.usuario?.nome?.split(' ')[0];
   const n = atencao.value.length;
   if (n > 0) return `${primeiroNome}, ${n === 1 ? '1 tarefa está atrasada ou vence hoje' : `${n} tarefas estão atrasadas ou vencem hoje`}.`;
   const a = abertas.value.length;
@@ -42,7 +48,7 @@ const subtitulo = computed(() => {
       >
         <template #icone><Inbox :size="32" aria-hidden="true" /></template>
         <template #acao>
-          <button type="button" class="btn btn-primary" @click="abrirCriar()">Criar tarefa</button>
+          <Button label="Criar tarefa" @click="abrirCriar()" />
         </template>
       </EstadoVazio>
     </template>

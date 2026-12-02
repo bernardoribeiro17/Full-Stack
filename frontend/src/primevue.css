@@ -1,0 +1,146 @@
+/* ============================================================
+   Ajustes dos componentes do PrimeVue ao layout do projeto
+   (cores e modo escuro vêm do preset em src/primevue.js)
+   ============================================================ */
+
+/* Ícones do Lucide dentro dos botões do PrimeVue não podem encolher. */
+.p-button svg {
+  flex-shrink: 0;
+}
+
+/* ---------- Formulários ---------- */
+.field .p-message-simple {
+  margin-top: 4px;
+}
+
+.auth-mensagem {
+  margin-bottom: 16px;
+}
+
+/* ---------- Barra de filtros ---------- */
+.barra-filtros-busca {
+  flex: 1 1 280px;
+  max-width: 420px;
+}
+
+.barra-filtros .p-select {
+  min-width: 170px;
+}
+
+/* ---------- Janela da tarefa (Dialog) ---------- */
+.modal-tarefa {
+  width: min(860px, calc(100vw - 32px));
+}
+
+.modal-tarefa .p-dialog-header {
+  padding-bottom: 8px;
+}
+
+.modal-tarefa .p-dialog-title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.modal-tarefa .modal-corpo {
+  padding: 0;
+}
+
+.modal-tarefa .campo-titulo {
+  margin-bottom: 16px;
+  font-size: 20px;
+  font-weight: 600;
+}
+
+.modal-tarefa .modal-lateral .field label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.modal-tarefa .p-dialog-footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid var(--color-border);
+  padding-top: 12px;
+}
+
+@media (max-width: 760px) {
+  .modal-tarefa .modal-corpo {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ---------- Tabelas (DataTable) ---------- */
+.tabela-tarefas .p-datatable-tbody > tr {
+  cursor: pointer;
+}
+
+.tabela-tarefas .td-chave {
+  white-space: nowrap;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.tabela-tarefas .td-titulo-texto {
+  display: block;
+  font-weight: 500;
+  color: var(--color-text-strong);
+}
+
+.tabela-tarefas .td-descricao {
+  max-width: 420px;
+}
+
+.tabela-tarefas .td-acoes {
+  width: 64px;
+  text-align: right;
+}
+
+.select-status-linha {
+  min-width: 160px;
+}
+
+.tabela-tarefas .p-datatable-column-header-content,
+.tabela-usuarios .p-datatable-column-header-content {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+
+/* ---------- Tags, mensagens e menus ---------- */
+.perfil-tag {
+  margin-top: 4px;
+}
+
+.config-sessao-resultado {
+  margin-top: 12px;
+}
+
+.menu-item-perigo .p-menu-item-label {
+  color: var(--color-danger);
+}
+
+.cartao-menu-btn.p-button {
+  width: 28px;
+  height: 28px;
+}
+
+.btn-criar.p-button {
+  gap: 6px;
+}
+
+@media (max-width: 600px) {
+  .btn-criar .btn-texto {
+    display: none;
+  }
+}
+
+/* Avisos no canto da tela: largura menor que o padrão. */
+.p-toast {
+  width: 22rem;
+  max-width: calc(100vw - 32px);
+}

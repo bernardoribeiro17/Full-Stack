@@ -6,8 +6,10 @@ import BarraFiltros from '../components/BarraFiltros.vue';
 import CabecalhoPagina from '../components/CabecalhoPagina.vue';
 import EstadoVazio from '../components/EstadoVazio.vue';
 import { useFiltros } from '../composables/useFiltros';
-import { tarefas } from '../stores/tarefas';
-import { abrirTarefa } from '../stores/ui';
+import { storeToRefs } from 'pinia';
+import Button from 'primevue/button';
+import { useTarefasStore } from '../stores/tarefas';
+import { useUiStore } from '../stores/ui';
 import { slug } from '../utils/badge';
 import { dataDeCriacao, diferencaDias, formatarData, formatarMes, hoje, paraData, somarDias } from '../utils/datas';
 import { aplicarFiltros, chaveTarefa, estaAtrasada } from '../utils/tarefas';
@@ -17,6 +19,8 @@ const DIAS = 56; // janela de 8 semanas
 const ESQ_W = 260; // largura da coluna com os títulos
 const larguraFaixa = DIAS * DIA_W;
 
+const { tarefas } = storeToRefs(useTarefasStore());
+const { abrirTarefa } = useUiStore();
 const { filtros } = useFiltros();
 const inicio = ref(somarDias(hoje(), -14));
 
@@ -72,13 +76,13 @@ const ehFimDeSemana = (d) => d.getDay() === 0 || d.getDay() === 6;
 
     <div class="cal-barra">
       <div class="cal-nav">
-        <button type="button" class="btn btn-secondary btn-icone" aria-label="Período anterior" @click="inicio = somarDias(inicio, -28)">
-          <ChevronLeft :size="16" aria-hidden="true" />
-        </button>
-        <button type="button" class="btn btn-secondary btn-icone" aria-label="Próximo período" @click="inicio = somarDias(inicio, 28)">
-          <ChevronRight :size="16" aria-hidden="true" />
-        </button>
-        <button type="button" class="btn btn-secondary" @click="inicio = somarDias(hoje(), -14)">Hoje</button>
+        <Button severity="secondary" outlined aria-label="Período anterior" @click="inicio = somarDias(inicio, -28)">
+          <template #icon><ChevronLeft :size="16" aria-hidden="true" /></template>
+        </Button>
+        <Button severity="secondary" outlined aria-label="Próximo período" @click="inicio = somarDias(inicio, 28)">
+          <template #icon><ChevronRight :size="16" aria-hidden="true" /></template>
+        </Button>
+        <Button label="Hoje" severity="secondary" outlined @click="inicio = somarDias(hoje(), -14)" />
       </div>
       <p class="cal-dica">Cada barra vai da criação da tarefa até o vencimento.</p>
     </div>

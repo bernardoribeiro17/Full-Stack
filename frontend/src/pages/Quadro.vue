@@ -8,14 +8,20 @@ import CabecalhoPagina from '../components/CabecalhoPagina.vue';
 import MenuCartao from '../components/MenuCartao.vue';
 import PrioridadeIcone from '../components/PrioridadeIcone.vue';
 import { useFiltros } from '../composables/useFiltros';
-import { usuario } from '../stores/auth';
-import { atualizar, tarefas } from '../stores/tarefas';
-import { abrirCriar, abrirTarefa } from '../stores/ui';
+import { storeToRefs } from 'pinia';
+import { useTarefasStore } from '../stores/tarefas';
+import { useAuthStore } from '../stores/auth';
+import { useUiStore } from '../stores/ui';
 import { slug } from '../utils/badge';
 import { STATUS } from '../utils/constantes';
 import { textoVencimento } from '../utils/datas';
 import { aplicarFiltros, chaveTarefa, compararAtencao } from '../utils/tarefas';
 
+const auth = useAuthStore();
+const tarefasStore = useTarefasStore();
+const { tarefas } = storeToRefs(tarefasStore);
+const { atualizar } = tarefasStore;
+const { abrirCriar, abrirTarefa } = useUiStore();
 const { filtros } = useFiltros();
 const arrastando = ref(null);
 const sobre = ref(null);
@@ -139,7 +145,7 @@ function concluir(t) {
               <PrioridadeIcone :prioridade="t.prioridade" />
               <span class="cartao-chave">{{ chaveTarefa(t) }}</span>
               <span class="espaco" />
-              <Avatar :nome="usuario?.nome" :tamanho="24" />
+              <Avatar :nome="auth.usuario?.nome" :tamanho="24" />
             </footer>
           </article>
 
