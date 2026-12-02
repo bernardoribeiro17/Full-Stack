@@ -1,0 +1,32 @@
+# Ingress (opcional): um único endereço de entrada para o cluster (a "próxima etapa" da Aula 7).
+# Navegador → Ingress → /api vai para o Service backend; o resto vai para o Service frontend.
+# Não usa rewrite: o NestJS já atende com o prefixo /api.
+#
+# Precisa de um Ingress Controller no cluster. No kind:
+#   kubectl apply -f https://kind.sigs.k8s.io/examples/ingress/deploy-ingress-nginx.yaml
+# E no arquivo hosts da sua máquina: 127.0.0.1 tarefas.local
+# Sem controller, este objeto é criado mas não faz nada (o acesso pela NodePort/port-forward continua funcionando).
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: gerenciador
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: tarefas.local
+      http:
+        paths:
+          - path: /api
+            pathType: Prefix
+            backend:
+              service:
+                name: backend
+                port:
+                  number: 3000
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: frontend
+                port:
+                  number: 80
