@@ -1,0 +1,19 @@
+# Tarefa da Aula 4 (2): escrever uma mensagem ao criar uma tag de versão (ex.: v2.0.0).
+#   git tag v2.0.0 -m "Versão 2.0.0"
+#   git push origin v2.0.0
+name: Mensagem na tag
+
+on:
+  push:
+    tags: ['v*']
+
+jobs:
+  mensagem:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Escrever mensagem
+        run: |
+          echo "Nova versão publicada: ${{ github.ref_name }}"
+          echo "Criada por: ${{ github.actor }}"
+          echo "Commit: ${{ github.sha }}"
+          echo "Crie a release com: gh release create ${{ github.ref_name }} --title \"Versão ${GITHUB_REF_NAME#v}\" --notes-file CHANGELOG.md"

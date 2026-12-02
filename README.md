@@ -1,19 +1,27 @@
 # Gerenciador de Tarefas
 
+[![CI](https://github.com/bernardoribeiro17/ProjetoFinal/actions/workflows/ci.yml/badge.svg)](https://github.com/bernardoribeiro17/ProjetoFinal/actions/workflows/ci.yml)
+
 Sistema de tarefas com login, quadro Kanban, lista, calendário, linha do tempo, relatórios e área administrativa.
 
-- **Frontend:** Vue 3 + Vite (JavaScript), componentes `.vue` com `<script setup>`, `ref()`, `v-model` e `fetch`
+- **Frontend:** Vue 3 + Vite (JavaScript), componentes `.vue` com `<script setup>`, `ref()`, `v-model` e `fetch`, **Vue Router** (rotas e guarda de navegação), **Pinia** (estado compartilhado) e **PrimeVue** (componentes de interface)
 - **Backend:** NestJS + TypeScript, autenticação com JWT (`@nestjs/jwt` + `bcrypt`), guard próprio e perfis `CLIENTE`/`ADMIN`
 - **Banco de dados:** PostgreSQL com Prisma 7
-- **DevOps:** Docker, NGINX, Docker Compose e Kubernetes (Deployments, Services, Secret e HPA)
+- **DevOps:** Docker, NGINX, Docker Compose, Kubernetes (Deployments, Services, Secret, HPA e Ingress) e GitHub Actions
+
+Planejamento do produto (problema, personas, requisitos, MVP, histórias e backlog): [docs/PLANEJAMENTO.md](docs/PLANEJAMENTO.md).
 
 ```
 .
-├── frontend/   Vue 3 + Vite: telas, componentes e estilos (build estático servido pelo NGINX)
-├── backend/    API NestJS: regras, autenticação e banco via Prisma (prisma/ tem schema e migrations)
-└── devops/     Infraestrutura
-    ├── compose.yaml   Sobe banco + backend + frontend com Docker Compose
-    └── k8s/           Manifests do Kubernetes (Secret, Postgres, backend, frontend e HPA)
+├── frontend/          Vue 3 + Vite: telas, componentes e estilos (build estático servido pelo NGINX)
+├── backend/           API NestJS: regras, autenticação e banco via Prisma (prisma/ tem schema e migrations)
+├── devops/            Infraestrutura
+│   ├── compose.yaml   Sobe banco + backend + frontend com Docker Compose
+│   └── k8s/           Manifests do Kubernetes (Secret, Postgres, backend, frontend, HPA e Ingress)
+├── docs/              Planejamento (Aula 2) e guia do laboratório de NGINX (Aula 5)
+├── .github/           GitHub Actions (CI, mensagem no push e na tag) e modelo de Pull Request
+├── CHANGELOG.md       Histórico de versões (versionamento semântico)
+└── CONTRIBUTING.md    Fluxo de branches, commits, Pull Request e versões
 ```
 
 Como nas aulas: o navegador nunca fala com o banco. O Vue chama `/api/...`. Em desenvolvimento o Vite encaminha
@@ -29,13 +37,22 @@ Navegador (Vue) ──/api──▶ NGINX (Service frontend) ──▶ Service b
 
 | Aula | O que foi pedido | Onde está |
 | --- | --- | --- |
+| 1 | Aplicação completa: frontend, backend, banco, infraestrutura, testes e DevOps; perfis de usuário | Todo o repositório |
+| 2 | Problema, personas, requisitos funcionais e não funcionais, MVP, histórias, critérios de aceite, backlog MoSCoW | [docs/PLANEJAMENTO.md](docs/PLANEJAMENTO.md) |
+| 3 | Estratégia de branches, README, Pull Request, revisão e conflito | [CONTRIBUTING.md](CONTRIBUTING.md), `.github/pull_request_template.md` |
+| 4 | Versionamento semântico, tags, release e GitHub Actions | [CHANGELOG.md](CHANGELOG.md), `.github/workflows/` |
+| 5 | Linux, processos, sinais e NGINX | [docs/AULA5-NGINX.md](docs/AULA5-NGINX.md), `frontend/nginx.conf` |
 | Frontend 1 | Vue 3 + Vite, `createApp().mount('#app')`, `ref()`, `onMounted`, `fetch` com `try/catch/finally`, build em `dist/` servido pelo NGINX | `frontend/src/main.js`, `App.vue`, `api/api.js`, `Dockerfile`, `nginx.conf` |
 | Frontend 1 | Pastas separadas `frontend/`, `backend/` e `devops/` | Raiz do projeto |
 | Frontend 3 | Login em componente `.vue` com `v-model`, `@submit.prevent`, loading, erro, 401 sem revelar se o e-mail existe | `frontend/src/pages/Login.vue` |
 | Frontend 3 | Proxy do Vite `/api → http://localhost:3000` | `frontend/vite.config.js` |
 | Frontend 3 | Token em memória, nome e perfil do usuário, botão Sair | `frontend/src/stores/auth.js`, `layout/MenuUsuario.vue` |
+| Frontend 4 | Vue Router: `createRouter` + `createWebHistory`, `RouterLink`, `RouterView`, rotas com `meta: { privada, admin }` e `beforeEach` | `frontend/src/router.js`, `App.vue`, `layout/AppLayout.vue` |
+| Frontend 4 | Pinia: store `auth` com `state`, `getters` (`autenticado`, `administrador`) e `actions` (`entrar`, `sair`, `conferir`) | `frontend/src/stores/auth.js` (e as stores `tarefas`, `ui`, `tema`, `toast`) |
+| Frontend 4 | Rota privada confere o token no servidor (`GET /api/auth/me`) antes de abrir | `router.beforeEach` em `frontend/src/router.js` |
+| PrimeVue | Biblioteca de componentes: tema Aura com as cores do projeto, modo escuro, textos em português | `frontend/src/primevue.js`, `primevue.css` e os componentes `.vue` (ver seção PrimeVue) |
 | Frontend 3 | Endpoint protegido para comprovar a autenticação (`GET /api/auth/me`) | Botão **Conferir sessão** em Configurações |
-| Frontend 3 | Cenários de **sucesso, 401 e 403** | Tela de login (401) e tela **Usuários** (`#/administracao`, 403 para CLIENTE) |
+| Frontend 3 | Cenários de **sucesso, 401 e 403** | Tela de login (401) e Configurações → **Testar acesso de ADMIN** (403 para CLIENTE) |
 | JWT NestJS | Senha com hash bcrypt, `POST /auth/login` devolvendo `accessToken` | `backend/src/auth/auth.service.ts` |
 | JWT NestJS | Guard (`CanActivate`) que lê o Bearer token, verifica assinatura e expiração e anexa `req.user` | `backend/src/auth/auth.guard.ts` |
 | JWT NestJS | `GET /auth/me` protegido e pelo menos 2 endpoints protegidos | `auth.controller.ts`, `tarefas.controller.ts` (6 rotas), `usuarios.controller.ts` |
@@ -115,6 +132,7 @@ Acesso:
 - Pelo NGINX: `kubectl port-forward svc/frontend 8080:80` e abra http://localhost:8080 (ou use a NodePort 30080, no minikube: `minikube service frontend`).
 - Fluxo da Aula 3 (Vue local + API no cluster): `kubectl port-forward svc/backend 3000:3000` e, em outro terminal, `cd frontend && npm run dev`.
 - Banco para rodar Prisma da sua máquina: `kubectl port-forward svc/postgres 5432:5432`.
+- Pelo Ingress (opcional, `devops/k8s/06-ingress.yaml`): instale o ingress-nginx, aponte `tarefas.local` para `127.0.0.1` no arquivo hosts e abra http://tarefas.local.
 
 Se mudar a senha do banco no Secret, mude também a `DATABASE_URL`. Para o HPA funcionar, instale o Metrics Server (abaixo).
 
@@ -152,11 +170,25 @@ Você vê isso em F12 → Network: `GET /api/auth/me → 401`, `POST /api/auth/r
 1. **401:** na tela de login, use uma senha errada: "E-mail ou senha inválidos." (F12 → Network: `POST /api/auth/login` 401).
 2. **Sucesso:** entre com a senha certa. Aparecem o nome e o perfil no menu da conta (canto superior direito).
 3. **Endpoint protegido:** Configurações → **Conferir sessão** chama `GET /api/auth/me` com `Authorization: Bearer ...`.
-4. **403:** entre como CLIENTE e digite `#/administracao` na barra de endereço. O menu não mostra o item, mas a tela existe.
-   Quem nega é a API: **Acesso negado (403)**. Com o ADMIN, a tela lista os usuários.
+4. **403:** entre como CLIENTE e vá em Configurações → **Testar acesso de ADMIN**: o app chama `GET /api/usuarios`
+   e a API responde **403 Forbidden**. Com o ADMIN, a resposta é 200 e o menu mostra **Usuários** (`/admin`).
 5. **Sair:** menu da conta → Sair. O servidor revoga o refresh token; recarregar a página continua deslogado.
 
-Onde fica o token: o access token fica **só em memória** (não vai para o `localStorage`). O refresh token fica em
+### Vue Router e Pinia (laboratório da Aula 4 de frontend)
+
+1. Sem login, abra http://localhost:5173/para-voce ou `/admin`: o guarda de navegação (`router.beforeEach`)
+   manda para `/login` (com `?redirect=` para voltar à página pedida depois de entrar).
+2. Entre como ADMIN: o menu lateral mostra **Usuários** (getter `administrador` da store).
+3. Cadastre um CLIENTE e entre com ele: digitar `/admin` na barra de endereço leva de volta ao painel (`meta.admin`).
+4. F12 → Network → filtro **Doc**: clicar nos links do menu não gera nova requisição de documento (é uma SPA).
+   Cada troca de página privada faz um `GET /api/auth/me` (a action `conferir()`), porque quem valida o token é o servidor.
+5. A API continua sendo a autoridade: com token de CLIENTE, `GET /api/usuarios` responde 403 (item 4 acima).
+6. **F5:** a store do Pinia fica em memória e é apagada ao recarregar. Na aula, a rota privada volta ao login.
+   Aqui implementamos também o bônus da aula de JWT: antes da primeira navegação, o guard chama
+   `auth.restaurarSessao()`, que usa o refresh token (cookie HttpOnly) para obter um novo access token, e a pessoa continua logada.
+   Depois de **Sair**, o F5 volta ao login, como na aula.
+
+Onde fica o token: o access token fica **só em memória**, na store do Pinia (não vai para o `localStorage`). O refresh token fica em
 um **cookie HttpOnly** (`SameSite=Strict`, restrito a `/api/auth`), que o JavaScript não consegue ler. Por isso
 recarregar a página não desloga: o app chama `POST /api/auth/refresh` ao abrir. Em produção com HTTPS, use `COOKIE_SECURE=true`.
 
@@ -196,6 +228,29 @@ quantidade, olhando as métricas. Depois que o HPA existe, ele controla as répl
 só o valor inicial). Para repetir o experimento da Aula 7 com 3 réplicas fixas, remova o HPA: `kubectl delete hpa backend`.
 
 ---
+
+## PrimeVue
+
+O frontend usa o [PrimeVue 4](https://primevue.org/) (licença MIT) com o tema **Aura**, ajustado para o azul e os
+tons de fundo do projeto. O modo escuro acompanha o tema escolhido pelo usuário (`data-theme` no `<html>`) e os textos
+dos componentes estão em português. A configuração fica em `frontend/src/primevue.js`.
+
+| Componente | Onde é usado |
+| --- | --- |
+| `InputText`, `Password`, `Button`, `Message` | Login e cadastro (mostrar/esconder senha, erros de validação, carregando) |
+| `Dialog`, `Select`, `DatePicker`, `Textarea` | Janela de criar/editar tarefa |
+| `DataTable`, `Column` | Lista de tarefas (ordenação, paginação, status na linha) e lista de usuários do ADMIN |
+| `ConfirmDialog` + `useConfirm()` | Confirmação antes de excluir uma tarefa |
+| `Toast` + `useToast()` | Avisos "Tarefa criada", "Alterações salvas"... (store `toast`) |
+| `Menu` | Menu "..." dos cartões do quadro (mover de coluna, excluir) |
+| `Tag` | Status das tarefas e perfil do usuário |
+| `IconField`, `InputIcon`, `Select` | Barra de filtros |
+
+Quadro Kanban, calendário mensal, linha do tempo e gráficos continuam sendo componentes próprios (o PrimeVue não tem
+equivalentes prontos). Os ícones são do Lucide (`@lucide/vue`).
+
+> Por que a versão 4 e não a 5? A partir da versão 5, o PrimeVue deixou de ser MIT e passou a exigir uma chave de
+> licença (gratuita para estudantes, mas sem ela aparece um aviso na tela). A versão 4 é MIT e não precisa de chave.
 
 ## Variáveis de ambiente do backend
 
@@ -264,5 +319,22 @@ TEST_DATABASE_URL="postgresql://postgres:teste@localhost:5433/gerenciador_teste"
 
 Também: busca global (atalho `/`), notificações de vencimento, tema claro/escuro e configurações.
 
-> Desafio da Aula 3: registre as alterações do login em uma branch `feature/login`
-> (`git checkout -b feature/login`, `git add .`, `git commit -m "feat: login com JWT"`).
+---
+
+## Para saber explicar (perguntas das aulas)
+
+- **Vue x Vite x NGINX:** Vue é a biblioteca da interface (roda no navegador). Vite é a ferramenta de
+  desenvolvimento e build (`npm run dev` e `npm run build` → `dist/`). NGINX é o servidor que, em produção,
+  entrega o `dist/` e encaminha `/api` para o backend.
+- **Por que o frontend não acessa o PostgreSQL?** Tudo que roda no navegador é visível para o usuário: a senha do
+  banco ficaria exposta e qualquer um passaria por cima das regras. O backend aplica as regras e a autorização.
+- **`ref()`:** cria um valor reativo; quando `.value` muda, o Vue atualiza a tela que depende dele.
+- **`fetch` e `async/await`:** `fetch` envia a requisição HTTP; `await` espera a resposta sem travar a tela.
+- **Autenticação x autorização x hash:** autenticação = provar quem você é (login → JWT). Autorização = o que você
+  pode fazer (perfil ADMIN/CLIENTE, 403). Hash = transformação de mão única da senha (bcrypt com salt): o servidor
+  confere a senha sem conseguir recuperá-la.
+- **JWT:** é assinado (detecta alteração) mas **não é criptografado**: qualquer um lê o conteúdo, por isso só leva
+  `sub`, `perfil` e a expiração. Logout não "desliga" um JWT já emitido; por isso ele dura pouco e existe o refresh token.
+- **`v-if` não é segurança:** esconder o botão de admin é experiência; quem bloqueia é o `AuthGuard` da API.
+- **Deployment, Service e HPA:** o Deployment mantém os Pods, o Service dá um endereço estável para eles e o HPA
+  decide quantos Pods devem existir com base nas métricas (Metrics Server).

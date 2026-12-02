@@ -1,0 +1,17 @@
+# Tarefa da Aula 4 (1): escrever uma mensagem a cada push.
+name: Mensagem no push
+
+on:
+  push:
+    branches: ['**']
+
+jobs:
+  mensagem:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Escrever mensagem
+        run: |
+          echo "Push recebido!"
+          echo "Autor:  ${{ github.actor }}"
+          echo "Branch: ${{ github.ref_name }}"
+          echo "Commit: ${{ github.sha }}"
