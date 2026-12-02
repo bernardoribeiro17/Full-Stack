@@ -1,0 +1,59 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "../src/generated/prisma"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+// Autorização: CLIENTE usa o sistema normalmente; ADMIN também acessa a área administrativa.
+enum Perfil {
+  CLIENTE
+  ADMIN
+}
+
+model Usuario {
+  id            String         @id @default(uuid())
+  nome          String
+  email         String         @unique
+  // Nunca guardamos a senha: só o hash gerado pelo bcrypt (ex.: $2b$10$...).
+  senhaHash     String         @map("senha_hash")
+  perfil        Perfil         @default(CLIENTE)
+  criadoEm      DateTime       @default(now()) @map("criado_em")
+  tarefas       Tarefa[]
+  refreshTokens RefreshToken[]
+
+  @@map("users")
+}
+
+model Tarefa {
+  id             String    @id @default(uuid())
+  titulo         String
+  descricao      String?
+  status         String    @default("Pendente")
+  prioridade     String    @default("Média")
+  dataVencimento DateTime? @map("data_vencimento") @db.Date
+  criadoEm       DateTime  @default(now()) @map("criado_em")
+  usuarioId      String    @map("user_id")
+  usuario        Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("tasks")
+}
+
+// Refresh token (bônus da aula de JWT). O valor vai para o navegador num cookie HttpOnly;
+// aqui guardamos só o hash SHA-256 dele, para permitir rotação e revogação.
+model RefreshToken {
+  id         String    @id @default(uuid())
+  tokenHash  String    @unique @map("token_hash")
+  usuarioId  String    @map("user_id")
+  expiraEm   DateTime  @map("expira_em")
+  revogadoEm DateTime? @map("revogado_em")
+  criadoEm   DateTime  @default(now()) @map("criado_em")
+  usuario    Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Cascade)
+
+  @@index([usuarioId])
+  @@map("refresh_tokens")
+}

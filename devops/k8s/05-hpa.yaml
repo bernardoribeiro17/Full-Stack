@@ -1,0 +1,22 @@
+# HPA (Aula 8): o Kubernetes ajusta sozinho a quantidade de Pods da API pela média de uso de CPU.
+#   mínimo 1, máximo 4, meta de 50% de CPU (em relação ao request de 100m do 03-backend.yaml).
+# Precisa do Metrics Server no cluster (teste com: kubectl top pods). Mesmo que:
+#   kubectl autoscale deployment backend --cpu-percent=50 --min=1 --max=4
+apiVersion: autoscaling/v2
+kind: HorizontalPodAutoscaler
+metadata:
+  name: backend
+spec:
+  scaleTargetRef:
+    apiVersion: apps/v1
+    kind: Deployment
+    name: backend
+  minReplicas: 1
+  maxReplicas: 4
+  metrics:
+    - type: Resource
+      resource:
+        name: cpu
+        target:
+          type: Utilization
+          averageUtilization: 50

@@ -1,0 +1,74 @@
+# Deployment da API NestJS: mantém 3 Pods vivos (Aula 7). Se um Pod morrer, o Kubernetes cria outro.
+# Depois de aplicar o 05-hpa.yaml, quem decide a quantidade de réplicas passa a ser o HPA (Aula 8).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: backend
+  template:
+    metadata:
+      labels:
+        app: backend
+    spec:
+      containers:
+        - name: backend
+          image: gerenciador-backend:latest
+          imagePullPolicy: IfNotPresent # imagem local (kind/minikube); troque se usar um registry
+          ports:
+            - containerPort: 3000
+          env:
+            - name: PORT
+              value: "3000"
+            - name: JWT_EXPIRES_IN
+              value: "15m"
+            # As requisições chegam pelo NGINX do frontend: usa o IP real do cliente no limite de login.
+            - name: TRUST_PROXY
+              value: "1"
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef: { name: gerenciador-secrets, key: DATABASE_URL }
+            - name: JWT_SECRET
+              valueFrom:
+                secretKeyRef: { name: gerenciador-secrets, key: JWT_SECRET }
+            - name: ADMIN_EMAIL
+              valueFrom:
+                secretKeyRef: { name: gerenciador-secrets, key: ADMIN_EMAIL }
+            - name: ADMIN_PASSWORD
+              valueFrom:
+                secretKeyRef: { name: gerenciador-secrets, key: ADMIN_PASSWORD }
+          # Readiness consulta o banco (tira o Pod do Service se o banco cair);
+          # liveness não (reiniciar a API não conserta o banco).
+          readinessProbe:
+            httpGet: { path: /api/health, port: 3000 }
+            initialDelaySeconds: 10
+            periodSeconds: 5
+          livenessProbe:
+            httpGet: { path: /api/health/live, port: 3000 }
+            initialDelaySeconds: 30
+            periodSeconds: 10
+            failureThreshold: 6
+          # Requests e limits de CPU e memória (Aula 8).
+          # O HPA calcula o uso de CPU em relação ao REQUEST: 50m usados de 100m = 50%.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 192Mi
+            limits:
+              cpu: 500m
+              memory: 512Mi
+---
+# Service: ponto de entrada estável para os Pods da API (os IPs dos Pods mudam; o nome "backend" não).
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend
+spec:
+  selector:
+    app: backend
+  ports:
+    - port: 3000
+      targetPort: 3000

@@ -1,0 +1,468 @@
+/* ============================================================
+   Tokens de design — tema escuro (padrão) e claro
+   ============================================================ */
+:root,
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --color-bg: #1d2125;
+  --color-bg-sunken: #161a1d;
+  --color-surface: #22272b;
+  --color-surface-2: #2c333a;
+  --color-hover: rgba(166, 197, 226, 0.1);
+  --color-border: #38414a;
+  --color-border-strong: #4a5560;
+  --color-text: #b6c2cf;
+  --color-text-strong: #dee4ea;
+  --color-text-muted: #8c9bab;
+  --color-primary: #579dff;
+  --color-primary-hover: #85b8ff;
+  --color-on-primary: #1d2125;
+  --color-primary-soft: #1c2b41;
+  --color-danger: #f87168;
+  --color-danger-soft: #42221f;
+  --color-warning: #f5cd47;
+
+  --color-baixa: #579dff;
+  --color-baixa-soft: #1c2b41;
+  --color-media: #ff9f1c;
+  --color-media-soft: #402b0c;
+  --color-alta: #f87168;
+  --color-alta-soft: #42221f;
+
+  --color-pendente: #8c9bab;
+  --color-pendente-soft: #2c333a;
+  --color-andamento: #ff9f1c;
+  --color-andamento-soft: #402b0c;
+  --color-concluida: #4bce97;
+  --color-concluida-soft: #1c3329;
+  --color-cancelada: #f87168;
+  --color-cancelada-soft: #42221f;
+
+  --shadow-overlay: 0 8px 12px rgba(3, 4, 4, 0.36), 0 0 1px rgba(3, 4, 4, 0.5);
+  --scrim: rgba(13, 15, 17, 0.65);
+}
+
+:root[data-theme='light'] {
+  color-scheme: light;
+  --color-bg: #ffffff;
+  --color-bg-sunken: #f7f8f9;
+  --color-surface: #ffffff;
+  --color-surface-2: #f1f2f4;
+  --color-hover: rgba(9, 30, 66, 0.06);
+  --color-border: #dcdfe4;
+  --color-border-strong: #b3b9c4;
+  --color-text: #44546f;
+  --color-text-strong: #172b4d;
+  --color-text-muted: #626f86;
+  --color-primary: #0c66e4;
+  --color-primary-hover: #0055cc;
+  --color-on-primary: #ffffff;
+  --color-primary-soft: #e9f2ff;
+  --color-danger: #c9372c;
+  --color-danger-soft: #ffeceb;
+  --color-warning: #946f00;
+
+  --color-baixa: #0c66e4;
+  --color-baixa-soft: #e9f2ff;
+  --color-media: #b65c02;
+  --color-media-soft: #fff0e0;
+  --color-alta: #c9372c;
+  --color-alta-soft: #ffeceb;
+
+  --color-pendente: #626f86;
+  --color-pendente-soft: #f1f2f4;
+  --color-andamento: #b65c02;
+  --color-andamento-soft: #fff0e0;
+  --color-concluida: #1f845a;
+  --color-concluida-soft: #dcfff1;
+  --color-cancelada: #c9372c;
+  --color-cancelada-soft: #ffeceb;
+
+  --shadow-overlay: 0 8px 12px rgba(9, 30, 66, 0.15), 0 0 1px rgba(9, 30, 66, 0.31);
+  --scrim: rgba(9, 30, 66, 0.5);
+}
+
+:root {
+  --radius: 3px;
+  --radius-lg: 8px;
+  --font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --topbar-h: 48px;
+  --sidebar-w: 264px;
+}
+
+/* ============================================================
+   Base
+   ============================================================ */
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 1.43;
+  background: var(--color-bg);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-primary);
+  outline-offset: 2px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+.espaco {
+  flex: 1;
+}
+
+.riscado {
+  text-decoration: line-through;
+  color: var(--color-text-muted);
+}
+
+.texto-perigo {
+  color: var(--color-danger);
+}
+
+.texto-suave {
+  color: var(--color-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* ============================================================
+   Formulários
+   ============================================================ */
+.field {
+  margin-bottom: 16px;
+}
+
+.field label {
+  display: block;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+  margin-bottom: 4px;
+}
+
+input,
+select,
+textarea {
+  width: 100%;
+  font-family: inherit;
+  font-size: 14px;
+  padding: 8px 10px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius);
+  background: var(--color-bg-sunken);
+  color: var(--color-text-strong);
+  transition: border-color 0.12s, background 0.12s;
+}
+
+input:hover,
+select:hover,
+textarea:hover {
+  background: var(--color-surface-2);
+}
+
+input:focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--color-primary);
+  box-shadow: 0 0 0 1px var(--color-primary);
+  background: var(--color-bg-sunken);
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: var(--color-text-muted);
+}
+
+textarea {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+/* ============================================================
+   Botões
+   ============================================================ */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 12px;
+  font-size: 14px;
+  font-weight: 500;
+  border: 0;
+  border-radius: var(--radius);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background 0.12s;
+}
+
+.btn:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.btn-primary {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--color-primary-hover);
+}
+
+.btn-secondary {
+  background: var(--color-surface-2);
+  color: var(--color-text-strong);
+}
+
+.btn-secondary:hover:not(:disabled) {
+  background: var(--color-border);
+}
+
+.btn-subtle {
+  background: transparent;
+  color: var(--color-text);
+}
+
+.btn-subtle:hover:not(:disabled) {
+  background: var(--color-hover);
+  color: var(--color-text-strong);
+}
+
+.btn-danger {
+  background: var(--color-danger);
+  color: var(--color-on-primary);
+}
+
+.btn-danger:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+
+.btn-danger-ghost {
+  background: transparent;
+  color: var(--color-danger);
+}
+
+.btn-danger-ghost:hover:not(:disabled) {
+  background: var(--color-danger-soft);
+}
+
+.btn-icone {
+  width: 32px;
+  padding: 0;
+  position: relative;
+}
+
+/* Erros de validação por campo */
+.field-invalido input,
+.field-invalido input:hover,
+.field-invalido input:focus {
+  border-color: var(--color-danger);
+}
+
+.field-invalido input:focus {
+  box-shadow: 0 0 0 1px var(--color-danger);
+}
+
+.field-erro,
+.field-aviso {
+  display: block;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--color-danger);
+}
+
+.field-aviso {
+  color: var(--color-warning);
+}
+
+.error-message {
+  background: var(--color-danger-soft);
+  color: var(--color-danger);
+  font-size: 13px;
+  padding: 8px 12px;
+  border-radius: var(--radius);
+  margin-bottom: 16px;
+}
+
+/* ============================================================
+   Login e cadastro
+   ============================================================ */
+.auth-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: var(--color-bg-sunken);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 400px;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-overlay);
+  padding: 32px;
+}
+
+.auth-card .btn-primary {
+  width: 100%;
+  height: 40px;
+}
+
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 24px;
+}
+
+.auth-brand-icon {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+  background: var(--color-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-on-primary);
+  font-weight: 700;
+  font-size: 16px;
+  flex-shrink: 0;
+}
+
+.auth-brand-title {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--color-text-strong);
+}
+
+.auth-card h2 {
+  margin: 0 0 4px;
+  font-size: 20px;
+  color: var(--color-text-strong);
+}
+
+.auth-subtitle {
+  color: var(--color-text-muted);
+  margin: 0 0 24px;
+}
+
+.auth-footer {
+  margin-top: 20px;
+  font-size: 14px;
+  color: var(--color-text-muted);
+  text-align: center;
+}
+
+.auth-footer a {
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.auth-footer a:hover {
+  text-decoration: underline;
+}
+
+/* ============================================================
+   Selos de status e prioridade
+   ============================================================ */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: var(--radius);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.badge-prioridade-baixa { color: var(--color-baixa); background: var(--color-baixa-soft); }
+.badge-prioridade-media { color: var(--color-media); background: var(--color-media-soft); }
+.badge-prioridade-alta { color: var(--color-alta); background: var(--color-alta-soft); }
+
+.badge-status-pendente { color: var(--color-pendente); background: var(--color-pendente-soft); }
+.badge-status-em-andamento { color: var(--color-andamento); background: var(--color-andamento-soft); font-weight: 700; }
+.badge-status-concluida { color: var(--color-concluida); background: var(--color-concluida-soft); }
+.badge-status-cancelada { color: var(--color-cancelada); background: var(--color-cancelada-soft); text-decoration: line-through; opacity: 0.85; }
+
+.prio {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.prio-baixa { color: var(--color-baixa); }
+.prio-media { color: var(--color-media); }
+.prio-alta { color: var(--color-alta); }
+
+.avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  color: #fff;
+  font-weight: 600;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.texto-cancelada {
+  color: var(--color-cancelada);
+}
