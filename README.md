@@ -316,23 +316,3 @@ TEST_DATABASE_URL="postgresql://postgres:teste@localhost:5433/gerenciador_teste"
 | Usuários (só ADMIN) | Área administrativa com todos os usuários |
 
 Também: busca global (atalho `/`), notificações de vencimento, tema claro/escuro e configurações.
-
----
-
-## Para saber explicar (perguntas das aulas)
-
-- **Vue x Vite x NGINX:** Vue é a biblioteca da interface (roda no navegador). Vite é a ferramenta de
-  desenvolvimento e build (`npm run dev` e `npm run build` → `dist/`). NGINX é o servidor que, em produção,
-  entrega o `dist/` e encaminha `/api` para o backend.
-- **Por que o frontend não acessa o PostgreSQL?** Tudo que roda no navegador é visível para o usuário: a senha do
-  banco ficaria exposta e qualquer um passaria por cima das regras. O backend aplica as regras e a autorização.
-- **`ref()`:** cria um valor reativo; quando `.value` muda, o Vue atualiza a tela que depende dele.
-- **`fetch` e `async/await`:** `fetch` envia a requisição HTTP; `await` espera a resposta sem travar a tela.
-- **Autenticação x autorização x hash:** autenticação = provar quem você é (login → JWT). Autorização = o que você
-  pode fazer (perfil ADMIN/CLIENTE, 403). Hash = transformação de mão única da senha (bcrypt com salt): o servidor
-  confere a senha sem conseguir recuperá-la.
-- **JWT:** é assinado (detecta alteração) mas **não é criptografado**: qualquer um lê o conteúdo, por isso só leva
-  `sub`, `perfil` e a expiração. Logout não "desliga" um JWT já emitido; por isso ele dura pouco e existe o refresh token.
-- **`v-if` não é segurança:** esconder o botão de admin é experiência; quem bloqueia é o `AuthGuard` da API.
-- **Deployment, Service e HPA:** o Deployment mantém os Pods, o Service dá um endereço estável para eles e o HPA
-  decide quantos Pods devem existir com base nas métricas (Metrics Server).
